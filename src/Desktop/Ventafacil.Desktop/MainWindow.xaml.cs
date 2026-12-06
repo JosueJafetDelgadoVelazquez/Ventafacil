@@ -115,6 +115,33 @@ public partial class MainWindow : Window
         InventoryButton.Background = System.Windows.Media.Brushes.Transparent;
         SettingsButton.Background = new System.Windows.Media.SolidColorBrush(
             System.Windows.Media.Color.FromRgb(36, 87, 121));
+        ShowSettingsOptions();
+    }
+
+    private void PasswordSettingsOption_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsOptionsPanel.Visibility = Visibility.Collapsed;
+        PasswordSettingsPanel.Visibility = Visibility.Visible;
+        ReportsSettingsPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void ReportsSettingsOption_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsOptionsPanel.Visibility = Visibility.Collapsed;
+        PasswordSettingsPanel.Visibility = Visibility.Collapsed;
+        ReportsSettingsPanel.Visibility = Visibility.Visible;
+    }
+
+    private void SettingsOptions_Click(object sender, RoutedEventArgs e)
+    {
+        ShowSettingsOptions();
+    }
+
+    private void ShowSettingsOptions()
+    {
+        SettingsOptionsPanel.Visibility = Visibility.Visible;
+        PasswordSettingsPanel.Visibility = Visibility.Collapsed;
+        ReportsSettingsPanel.Visibility = Visibility.Collapsed;
         PasswordSettingsStatus.Foreground = new System.Windows.Media.SolidColorBrush(
             System.Windows.Media.Color.FromRgb(180, 35, 24));
         PasswordSettingsStatus.Text = string.Empty;

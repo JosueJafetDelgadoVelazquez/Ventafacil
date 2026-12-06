@@ -660,10 +660,58 @@
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <Border Padding="24"
+                        <WrapPanel x:Name="SettingsOptionsPanel">
+                            <Button Width="340"
+                                    Height="112"
+                                    Margin="0,0,16,16"
+                                    Padding="20"
+                                    Background="White"
+                                    BorderBrush="#D9E1EA"
+                                    BorderThickness="1"
+                                    Click="PasswordSettingsOption_Click">
+                                <StackPanel HorizontalAlignment="Left">
+                                    <TextBlock Text="Contraseña de acceso"
+                                               FontSize="18"
+                                               FontWeight="SemiBold"
+                                               Foreground="#17324D" />
+                                    <TextBlock Text="Crear o cambiar la contraseña de acceso"
+                                               Margin="0,6,0,0"
+                                               Foreground="#65758B"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Button>
+                            <Button Width="340"
+                                    Height="112"
+                                    Margin="0,0,16,16"
+                                    Padding="20"
+                                    Background="White"
+                                    BorderBrush="#D9E1EA"
+                                    BorderThickness="1"
+                                    Click="ReportsSettingsOption_Click">
+                                <StackPanel HorizontalAlignment="Left">
+                                    <TextBlock Text="Reportes de inventario"
+                                               FontSize="18"
+                                               FontWeight="SemiBold"
+                                               Foreground="#17324D" />
+                                    <TextBlock Text="Generar un reporte CSV del inventario"
+                                               Margin="0,6,0,0"
+                                               Foreground="#65758B"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Button>
+                        </WrapPanel>
+
+                        <Border x:Name="PasswordSettingsPanel"
+                                Padding="24"
                                 Background="White"
-                                CornerRadius="10">
+                                CornerRadius="10"
+                                Visibility="Collapsed">
                             <StackPanel MaxWidth="520" HorizontalAlignment="Left">
+                                <Button Content="Volver a configuración"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,0,0,20"
+                                        Padding="12,7"
+                                        Click="SettingsOptions_Click" />
                                 <TextBlock Text="Contraseña de acceso"
                                            FontSize="20"
                                            FontWeight="SemiBold"
@@ -707,11 +755,18 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Margin="0,16,0,0"
+                        <Border x:Name="ReportsSettingsPanel"
+                                Margin="0,16,0,0"
                                 Padding="24"
                                 Background="White"
-                                CornerRadius="10">
+                                CornerRadius="10"
+                                Visibility="Collapsed">
                             <StackPanel MaxWidth="520" HorizontalAlignment="Left">
+                                <Button Content="Volver a configuración"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,0,0,20"
+                                        Padding="12,7"
+                                        Click="SettingsOptions_Click" />
                                 <TextBlock Text="Reportes"
                                            FontSize="20"
                                            FontWeight="SemiBold"
