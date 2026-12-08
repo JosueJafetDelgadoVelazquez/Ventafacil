@@ -7,7 +7,8 @@
         MinHeight="700"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
-        Background="#F3F5F8">
+        FontFamily="Segoe UI"
+        Background="{StaticResource AppBackgroundBrush}">
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -20,22 +21,22 @@
                        Text="Crear producto"
                        FontSize="26"
                        FontWeight="Bold"
-                       Foreground="#17324D" />
+                       Foreground="{StaticResource TextPrimaryBrush}" />
             <TextBlock x:Name="EditorDescriptionText"
                        Text="Completa los datos para agregarlo al inventario"
                        Margin="0,4,0,0"
-                       Foreground="#65758B" />
+                       Foreground="{StaticResource TextSecondaryBrush}" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <TextBlock Text="Imagen del producto" FontWeight="SemiBold" Foreground="#17324D" />
+                <TextBlock Text="Imagen del producto" Style="{StaticResource FieldLabel}" />
                 <Border Height="150"
                         Margin="0,6,0,8"
-                        BorderBrush="#CBD5E1"
+                        BorderBrush="{StaticResource InputBorderBrush}"
                         BorderThickness="1"
                         Background="#F8FAFC"
-                        CornerRadius="8">
+                        CornerRadius="10">
                     <Grid>
                         <Image x:Name="ProductImagePreview"
                                Margin="8"
@@ -51,24 +52,24 @@
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
                     <Button Content="Seleccionar imagen"
                             Padding="12,8"
-                            Background="#1769AA"
-                            Foreground="White"
+                            Style="{StaticResource SoftButton}"
                             Click="SelectImage_Click" />
                     <Button x:Name="RemoveImageButton"
                             Content="Quitar"
                             Margin="8,0,0,0"
                             Padding="12,8"
+                            Style="{StaticResource DangerButton}"
                             Visibility="Collapsed"
                             Click="RemoveImage_Click" />
                 </StackPanel>
 
-                <TextBlock Text="Nombre *" FontWeight="SemiBold" Foreground="#17324D" />
-                <TextBox x:Name="NameTextBox" Height="38" Margin="0,6,0,14" Padding="8" />
+                <TextBlock Text="Nombre *" Style="{StaticResource FieldLabel}" />
+                <TextBox x:Name="NameTextBox" Height="38" Margin="0,6,0,14" />
 
-                <TextBlock Text="Código de barras" FontWeight="SemiBold" Foreground="#17324D" />
-                <TextBox x:Name="BarcodeTextBox" Height="38" Margin="0,6,0,14" Padding="8" />
+                <TextBlock Text="Código de barras" Style="{StaticResource FieldLabel}" />
+                <TextBox x:Name="BarcodeTextBox" Height="38" Margin="0,6,0,14" />
 
-                <TextBlock Text="Categoría" FontWeight="SemiBold" Foreground="#17324D" />
+                <TextBlock Text="Categoría" Style="{StaticResource FieldLabel}" />
                 <ComboBox x:Name="CategoryComboBox"
                           IsEditable="True"
                           Height="38"
@@ -87,12 +88,12 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Precio de venta *" FontWeight="SemiBold" Foreground="#17324D" />
-                        <TextBox x:Name="PriceTextBox" Height="38" Margin="0,6,0,14" Padding="8" />
+                        <TextBlock Text="Precio de venta *" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="PriceTextBox" Height="38" Margin="0,6,0,14" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Costo *" FontWeight="SemiBold" Foreground="#17324D" />
-                        <TextBox x:Name="CostTextBox" Height="38" Margin="0,6,0,14" Padding="8" />
+                        <TextBlock Text="Costo *" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="CostTextBox" Height="38" Margin="0,6,0,14" />
                     </StackPanel>
                 </Grid>
 
@@ -103,18 +104,18 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <StackPanel>
-                        <TextBlock Text="Existencia *" FontWeight="SemiBold" Foreground="#17324D" />
-                        <TextBox x:Name="StockTextBox" Height="38" Margin="0,6,0,14" Padding="8" />
+                        <TextBlock Text="Existencia *" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="StockTextBox" Height="38" Margin="0,6,0,14" />
                     </StackPanel>
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="Mínimo de inventario *" FontWeight="SemiBold" Foreground="#17324D" />
-                        <TextBox x:Name="MinStockTextBox" Height="38" Margin="0,6,0,14" Padding="8" />
+                        <TextBlock Text="Mínimo de inventario *" Style="{StaticResource FieldLabel}" />
+                        <TextBox x:Name="MinStockTextBox" Height="38" Margin="0,6,0,14" />
                     </StackPanel>
                 </Grid>
 
                 <TextBlock x:Name="ValidationText"
                            Margin="0,2,0,8"
-                           Foreground="#B42318"
+                           Foreground="{StaticResource DangerBrush}"
                            TextWrapping="Wrap" />
             </StackPanel>
         </ScrollViewer>
@@ -132,9 +133,7 @@
                     Content="Guardar producto"
                     MinWidth="140"
                     Padding="14,9"
-                    Background="#1769AA"
-                    Foreground="White"
-                    FontWeight="SemiBold"
+                    Style="{StaticResource PrimaryButton}"
                     Click="Save_Click" />
         </StackPanel>
     </Grid>

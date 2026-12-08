@@ -63,11 +63,19 @@ public partial class MainWindow : Window
         SalesHistoryContentView.Visibility = Visibility.Collapsed;
         InventoryContentView.Visibility = Visibility.Collapsed;
         SettingsContentView.Visibility = Visibility.Collapsed;
-        PointOfSaleButton.Background = new System.Windows.Media.SolidColorBrush(
-            System.Windows.Media.Color.FromRgb(36, 87, 121));
-        SalesHistoryButton.Background = System.Windows.Media.Brushes.Transparent;
-        InventoryButton.Background = System.Windows.Media.Brushes.Transparent;
-        SettingsButton.Background = System.Windows.Media.Brushes.Transparent;
+        SetActiveNavButton(PointOfSaleButton);
+    }
+
+    private void SetActiveNavButton(System.Windows.Controls.Button activeButton)
+    {
+        var activeBrush = (System.Windows.Media.Brush)FindResource("SidebarActiveBrush");
+        foreach (var button in new[] { PointOfSaleButton, SalesHistoryButton, InventoryButton, SettingsButton })
+        {
+            button.Background = button == activeButton
+                ? activeBrush
+                : System.Windows.Media.Brushes.Transparent;
+            button.FontWeight = button == activeButton ? FontWeights.SemiBold : FontWeights.Normal;
+        }
     }
 
     private async void SalesHistory_Click(object sender, RoutedEventArgs e)
@@ -76,11 +84,7 @@ public partial class MainWindow : Window
         SalesHistoryContentView.Visibility = Visibility.Visible;
         InventoryContentView.Visibility = Visibility.Collapsed;
         SettingsContentView.Visibility = Visibility.Collapsed;
-        PointOfSaleButton.Background = System.Windows.Media.Brushes.Transparent;
-        SalesHistoryButton.Background = new System.Windows.Media.SolidColorBrush(
-            System.Windows.Media.Color.FromRgb(36, 87, 121));
-        InventoryButton.Background = System.Windows.Media.Brushes.Transparent;
-        SettingsButton.Background = System.Windows.Media.Brushes.Transparent;
+        SetActiveNavButton(SalesHistoryButton);
         await RefreshSalesHistoryAsync();
     }
 
@@ -96,11 +100,7 @@ public partial class MainWindow : Window
         SalesHistoryContentView.Visibility = Visibility.Collapsed;
         InventoryContentView.Visibility = Visibility.Visible;
         SettingsContentView.Visibility = Visibility.Collapsed;
-        PointOfSaleButton.Background = System.Windows.Media.Brushes.Transparent;
-        SalesHistoryButton.Background = System.Windows.Media.Brushes.Transparent;
-        InventoryButton.Background = new System.Windows.Media.SolidColorBrush(
-            System.Windows.Media.Color.FromRgb(36, 87, 121));
-        SettingsButton.Background = System.Windows.Media.Brushes.Transparent;
+        SetActiveNavButton(InventoryButton);
         await RefreshInventoryAsync();
     }
 
@@ -110,11 +110,7 @@ public partial class MainWindow : Window
         SalesHistoryContentView.Visibility = Visibility.Collapsed;
         InventoryContentView.Visibility = Visibility.Collapsed;
         SettingsContentView.Visibility = Visibility.Visible;
-        PointOfSaleButton.Background = System.Windows.Media.Brushes.Transparent;
-        SalesHistoryButton.Background = System.Windows.Media.Brushes.Transparent;
-        InventoryButton.Background = System.Windows.Media.Brushes.Transparent;
-        SettingsButton.Background = new System.Windows.Media.SolidColorBrush(
-            System.Windows.Media.Color.FromRgb(36, 87, 121));
+        SetActiveNavButton(SettingsButton);
         ShowSettingsOptions();
     }
 
