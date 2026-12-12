@@ -38,11 +38,24 @@ if ($LASTEXITCODE -ne 0) {
 dotnet run --project $project --no-build
 $exitCode = $LASTEXITCODE
 
+# 0xE0434352 (-532462766) es el codigo que usa .NET cuando la app se cierra por una excepcion no controlada.
 if ($exitCode -eq -532462766 -or $exitCode -eq 3762504530) {
     Write-Host ""
-    Write-Host "Windows bloqueo uno de los archivos de VentaFacil mediante Smart App Control." -ForegroundColor Red
-    Write-Host "Para una distribucion duradera, firma los ejecutables con un certificado Authenticode reconocido." -ForegroundColor Yellow
-    Write-Host "Mientras tanto, revisa: Seguridad de Windows > Seguridad de aplicaciones > Control de aplicaciones." -ForegroundColor Yellow
+    Write-Host "VentaFacil se cerro por un error no controlado." -ForegroundColor Red
+    $crash = Get-WinEvent -FilterHashtable @{ LogName = "Application"; ProviderName = ".NET Runtime"; Level = 2 } -MaxEvents 5 -ErrorAction SilentlyContinue |
+        Where-Object { $_.Message -like "*Ventafacil*" } |
+        Select-Object -First 1
+    if ($crash) {
+        Write-Host "Detalle ($($crash.TimeCreated)):" -ForegroundColor Yellow
+        $crash.Message -split "`r?`n" | Select-Object -First 8 | ForEach-Object { Write-Host "  $_" }
+    }
+    else {
+        Write-Host "Revisa el Visor de eventos > Registros de Windows > Aplicacion (origen: .NET Runtime)." -ForegroundColor Yellow
+    }
+}
+elseif ($exitCode -ne 0) {
+    Write-Host ""
+    Write-Host "VentaFacil termino con el codigo $exitCode." -ForegroundColor Red
 }
 
 exit $exitCode
