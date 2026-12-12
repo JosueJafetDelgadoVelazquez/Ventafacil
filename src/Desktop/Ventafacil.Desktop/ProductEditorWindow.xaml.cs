@@ -1,6 +1,9 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using Microsoft.Win32;
 using Ventafacil.Domain.Entities;
@@ -12,12 +15,18 @@ public partial class ProductEditorWindow : Window
     private readonly Product? _productBeingEdited;
     private string? _selectedImagePath;
     private bool _removeImage;
+    private readonly ObservableCollection<SizeRow> _sizes = [];
+
+    private const string ClothingCategory = "Ropa";
 
     public Product? SavedProduct { get; private set; }
 
     public ProductEditorWindow()
     {
         InitializeComponent();
+        SizesGrid.ItemsSource = _sizes;
+        _sizes.CollectionChanged += (_, _) => UpdateSizesUi();
+        UpdateSizesUi();
         NameTextBox.Focus();
     }
 
@@ -36,6 +45,7 @@ public partial class ProductEditorWindow : Window
         CostTextBox.Text = product.Cost.ToString(CultureInfo.CurrentCulture);
         StockTextBox.Text = product.Stock.ToString(CultureInfo.CurrentCulture);
         MinStockTextBox.Text = product.MinStock.ToString(CultureInfo.CurrentCulture);
+        LoadSizes(product);
 
         if (!string.IsNullOrWhiteSpace(product.ImagePath))
         {
@@ -71,35 +81,115 @@ public partial class ProductEditorWindow : Window
             return;
         }
 
-        if (!TryParseNonNegativeDecimal(PriceTextBox.Text, out var price))
+        var hasSizes = IsClothing(category) && UseSizesCheckBox.IsChecked == true;
+        var sharePrice = !hasSizes || SharePriceCheckBox.IsChecked == true;
+        var shareCost = !hasSizes || ShareCostCheckBox.IsChecked == true;
+        var shareMinStock = !hasSizes || ShareMinStockCheckBox.IsChecked == true;
+        var shareBarcode = !hasSizes || ShareBarcodeCheckBox.IsChecked == true;
+
+        decimal price = 0, cost = 0;
+        int stock = 0, minStock = 0;
+
+        if (sharePrice && !TryParseNonNegativeDecimal(PriceTextBox.Text, out price))
         {
             ShowValidationError("Escribe un precio válido y no negativo.", PriceTextBox);
             return;
         }
 
-        if (!TryParseNonNegativeDecimal(CostTextBox.Text, out var cost))
+        if (shareCost && !TryParseNonNegativeDecimal(CostTextBox.Text, out cost))
         {
             ShowValidationError("Escribe un costo válido y no negativo.", CostTextBox);
             return;
         }
 
-        if (!int.TryParse(StockTextBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var stock) || stock < 0)
+        if (!hasSizes && !TryParseNonNegativeInt(StockTextBox.Text, out stock))
         {
             ShowValidationError("La existencia debe ser un número entero no negativo.", StockTextBox);
             return;
         }
 
-        if (!int.TryParse(MinStockTextBox.Text, NumberStyles.Integer, CultureInfo.CurrentCulture, out var minStock) || minStock < 0)
+        if (shareMinStock && !TryParseNonNegativeInt(MinStockTextBox.Text, out minStock))
         {
             ShowValidationError("El mínimo de inventario debe ser un número entero no negativo.", MinStockTextBox);
             return;
+        }
+
+        var productId = _productBeingEdited?.Id ?? Guid.NewGuid();
+        var sizes = new List<ProductSize>();
+        if (hasSizes)
+        {
+            if (_sizes.Count == 0)
+            {
+                ShowValidationError("Agrega al menos una talla o desmarca «Manejar tallas».", CustomSizeTextBox);
+                return;
+            }
+
+            var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var row in _sizes)
+            {
+                var sizeName = row.Name.Trim();
+                if (sizeName.Length == 0)
+                {
+                    ShowValidationError("Todas las tallas deben tener nombre.", SizesGrid);
+                    return;
+                }
+
+                if (!names.Add(sizeName))
+                {
+                    ShowValidationError($"La talla {sizeName} está repetida.", SizesGrid);
+                    return;
+                }
+
+                decimal sizePrice = 0, sizeCost = 0;
+                int sizeMinStock = 0;
+                if (!sharePrice && !TryParseNonNegativeDecimal(row.Price, out sizePrice))
+                {
+                    ShowValidationError($"Escribe un precio válido para la talla {sizeName}.", SizesGrid);
+                    return;
+                }
+
+                if (!shareCost && !TryParseNonNegativeDecimal(row.Cost, out sizeCost))
+                {
+                    ShowValidationError($"Escribe un costo válido para la talla {sizeName}.", SizesGrid);
+                    return;
+                }
+
+                if (!TryParseNonNegativeInt(row.Stock, out var sizeStock))
+                {
+                    ShowValidationError($"La existencia de la talla {sizeName} debe ser un número entero no negativo.", SizesGrid);
+                    return;
+                }
+
+                if (!shareMinStock && !TryParseNonNegativeInt(row.MinStock, out sizeMinStock))
+                {
+                    ShowValidationError($"El mínimo de la talla {sizeName} debe ser un número entero no negativo.", SizesGrid);
+                    return;
+                }
+
+                sizes.Add(new ProductSize
+                {
+                    Id = row.Id,
+                    ProductId = productId,
+                    Name = sizeName,
+                    Barcode = shareBarcode ? null : EmptyToNull(row.Barcode),
+                    Price = sharePrice ? null : sizePrice,
+                    Cost = shareCost ? null : sizeCost,
+                    Stock = sizeStock,
+                    MinStock = shareMinStock ? null : sizeMinStock
+                });
+            }
+
+            // Valores generales para listados cuando cada talla tiene su propio dato.
+            stock = sizes.Sum(size => size.Stock);
+            if (!sharePrice) price = sizes.Min(size => size.Price!.Value);
+            if (!shareCost) cost = sizes.Min(size => size.Cost!.Value);
         }
 
         try
         {
             SavedProduct = new Product
             {
-                Id = _productBeingEdited?.Id ?? Guid.NewGuid(),
+                Id = productId,
                 Name = name,
                 Barcode = EmptyToNull(BarcodeTextBox.Text),
                 Category = category,
@@ -108,6 +198,8 @@ public partial class ProductEditorWindow : Window
                 Stock = stock,
                 MinStock = minStock,
                 ImagePath = GetImagePath(),
+                HasSizes = hasSizes,
+                Sizes = sizes,
                 IsActive = _productBeingEdited?.IsActive ?? true,
                 IsDeleted = _productBeingEdited?.IsDeleted ?? false,
                 CreatedAt = _productBeingEdited?.CreatedAt ?? DateTime.UtcNow,
@@ -121,6 +213,131 @@ public partial class ProductEditorWindow : Window
         }
         DialogResult = true;
     }
+
+    private void LoadSizes(Product product)
+    {
+        if (!product.HasSizes || product.Sizes.Count == 0)
+            return;
+
+        var ordered = product.Sizes.OrderBy(size => size.SortOrder).ToList();
+        SharePriceCheckBox.IsChecked = ordered.All(size => size.Price is null);
+        ShareCostCheckBox.IsChecked = ordered.All(size => size.Cost is null);
+        ShareMinStockCheckBox.IsChecked = ordered.All(size => size.MinStock is null);
+        ShareBarcodeCheckBox.IsChecked = ordered.All(size => string.IsNullOrWhiteSpace(size.Barcode));
+
+        foreach (var size in ordered)
+        {
+            _sizes.Add(new SizeRow
+            {
+                Id = size.Id,
+                Name = size.Name,
+                Barcode = size.Barcode ?? string.Empty,
+                Price = product.GetPrice(size).ToString(CultureInfo.CurrentCulture),
+                Cost = product.GetCost(size).ToString(CultureInfo.CurrentCulture),
+                Stock = size.Stock.ToString(CultureInfo.CurrentCulture),
+                MinStock = product.GetMinStock(size).ToString(CultureInfo.CurrentCulture)
+            });
+        }
+
+        UseSizesCheckBox.IsChecked = true;
+        UpdateSizesUi();
+    }
+
+    private void CategoryComboBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateSizesUi();
+
+    private void CategoryComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // Al elegir de la lista, el texto se actualiza después de este evento.
+        Dispatcher.BeginInvoke(UpdateSizesUi);
+    }
+
+    private void SizesOption_Changed(object sender, RoutedEventArgs e) => UpdateSizesUi();
+
+    private void AddPresetSizes_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string sizes })
+            AddSizes(sizes);
+    }
+
+    private void AddCustomSize_Click(object sender, RoutedEventArgs e)
+    {
+        AddSizes(CustomSizeTextBox.Text);
+        CustomSizeTextBox.Clear();
+        CustomSizeTextBox.Focus();
+    }
+
+    private void CustomSizeTextBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter)
+            return;
+
+        e.Handled = true;
+        AddCustomSize_Click(sender, e);
+    }
+
+    private void RemoveSize_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: SizeRow row })
+            _sizes.Remove(row);
+    }
+
+    private void AddSizes(string commaSeparatedSizes)
+    {
+        // Las tallas nuevas toman como sugerencia los valores generales capturados.
+        var defaultPrice = PriceTextBox.Text.Trim();
+        var defaultCost = CostTextBox.Text.Trim();
+        var defaultMinStock = MinStockTextBox.Text.Trim();
+
+        foreach (var name in commaSeparatedSizes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            if (_sizes.Any(row => string.Equals(row.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            _sizes.Add(new SizeRow
+            {
+                Name = name,
+                Price = defaultPrice,
+                Cost = defaultCost,
+                Stock = "0",
+                MinStock = defaultMinStock
+            });
+        }
+
+        ValidationText.Text = string.Empty;
+    }
+
+    private void UpdateSizesUi()
+    {
+        if (SizesSection is null)
+            return; // Aún se está construyendo la ventana.
+
+        var isClothing = IsClothing(CategoryComboBox.Text);
+        var hasSizes = isClothing && UseSizesCheckBox.IsChecked == true;
+
+        SizesSection.Visibility = isClothing ? Visibility.Visible : Visibility.Collapsed;
+        SizesConfigPanel.Visibility = hasSizes ? Visibility.Visible : Visibility.Collapsed;
+        SizesEmptyText.Visibility = _sizes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SizesGrid.Visibility = _sizes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+
+        var sharePrice = SharePriceCheckBox.IsChecked == true;
+        var shareCost = ShareCostCheckBox.IsChecked == true;
+        var shareMinStock = ShareMinStockCheckBox.IsChecked == true;
+        var shareBarcode = ShareBarcodeCheckBox.IsChecked == true;
+
+        SizePriceColumn.Visibility = sharePrice ? Visibility.Collapsed : Visibility.Visible;
+        SizeCostColumn.Visibility = shareCost ? Visibility.Collapsed : Visibility.Visible;
+        SizeMinStockColumn.Visibility = shareMinStock ? Visibility.Collapsed : Visibility.Visible;
+        SizeBarcodeColumn.Visibility = shareBarcode ? Visibility.Collapsed : Visibility.Visible;
+
+        PricePanel.Visibility = !hasSizes || sharePrice ? Visibility.Visible : Visibility.Collapsed;
+        CostPanel.Visibility = !hasSizes || shareCost ? Visibility.Visible : Visibility.Collapsed;
+        StockPanel.Visibility = hasSizes ? Visibility.Collapsed : Visibility.Visible;
+        MinStockPanel.Visibility = !hasSizes || shareMinStock ? Visibility.Visible : Visibility.Collapsed;
+        MinStockLabel.Text = hasSizes ? "Mínimo por talla *" : "Mínimo de inventario *";
+    }
+
+    private static bool IsClothing(string? category) =>
+        string.Equals(category?.Trim(), ClothingCategory, StringComparison.OrdinalIgnoreCase);
 
     private void SelectImage_Click(object sender, RoutedEventArgs e)
     {
@@ -196,15 +413,30 @@ public partial class ProductEditorWindow : Window
     private static bool TryParseNonNegativeDecimal(string text, out decimal value) =>
         decimal.TryParse(text, NumberStyles.Number, CultureInfo.CurrentCulture, out value) && value >= 0;
 
+    private static bool TryParseNonNegativeInt(string text, out int value) =>
+        int.TryParse(text, NumberStyles.Integer, CultureInfo.CurrentCulture, out value) && value >= 0;
+
     private static string? EmptyToNull(string value)
     {
         var trimmed = value.Trim();
         return trimmed.Length == 0 ? null : trimmed;
     }
 
-    private void ShowValidationError(string message, System.Windows.Controls.Control control)
+    private void ShowValidationError(string message, Control control)
     {
         ValidationText.Text = message;
         control.Focus();
+    }
+
+    /// <summary>Fila editable de la tabla de tallas (texto libre; se valida al guardar).</summary>
+    public sealed class SizeRow
+    {
+        public Guid Id { get; init; } = Guid.NewGuid();
+        public string Name { get; set; } = string.Empty;
+        public string Barcode { get; set; } = string.Empty;
+        public string Price { get; set; } = string.Empty;
+        public string Cost { get; set; } = string.Empty;
+        public string Stock { get; set; } = "0";
+        public string MinStock { get; set; } = string.Empty;
     }
 }

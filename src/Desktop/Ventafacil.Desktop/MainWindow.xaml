@@ -234,6 +234,12 @@
                                                                        FontSize="11"
                                                                        Foreground="{StaticResource TextSecondaryBrush}" />
                                                         </Border>
+                                                        <TextBlock Text="{Binding SizesSummary}"
+                                                                   Margin="0,6,0,0"
+                                                                   FontSize="12"
+                                                                   TextWrapping="Wrap"
+                                                                   Foreground="{StaticResource AccentBrush}"
+                                                                   Visibility="{Binding HasSizes, Converter={StaticResource BoolToVisibilityConverter}}" />
                                                     </StackPanel>
                                                     <Border Grid.Column="3"
                                                             Padding="14,0,0,0"
@@ -647,6 +653,12 @@
                                                                    FontSize="11"
                                                                    Foreground="{StaticResource TextSecondaryBrush}" />
                                                     </Border>
+                                                    <TextBlock Text="{Binding SizesSummary}"
+                                                               Margin="0,6,0,0"
+                                                               FontSize="12"
+                                                               TextWrapping="Wrap"
+                                                               Foreground="{StaticResource AccentBrush}"
+                                                               Visibility="{Binding HasSizes, Converter={StaticResource BoolToVisibilityConverter}}" />
                                                 </StackPanel>
                                                 <Border Grid.Column="3"
                                                         Padding="20,0,0,0"

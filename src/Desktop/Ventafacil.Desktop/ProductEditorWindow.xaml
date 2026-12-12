@@ -2,10 +2,11 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Crear producto"
-        Width="480"
-        Height="760"
-        MinHeight="700"
-        ResizeMode="NoResize"
+        Width="680"
+        Height="800"
+        MinWidth="560"
+        MinHeight="600"
+        ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
         FontFamily="Segoe UI"
         Background="{StaticResource AppBackgroundBrush}">
@@ -75,11 +76,174 @@
                           Height="38"
                           Margin="0,6,0,14"
                           Padding="8"
-                          SelectedIndex="-1">
+                          SelectedIndex="-1"
+                          TextBoxBase.TextChanged="CategoryComboBox_TextChanged"
+                          SelectionChanged="CategoryComboBox_SelectionChanged">
                     <ComboBoxItem Content="Ropa" />
                     <ComboBoxItem Content="Perecederos" />
                     <ComboBoxItem Content="Normales" />
                 </ComboBox>
+
+                <!-- Tallas: solo para la categoría Ropa y solo si se activan -->
+                <Border x:Name="SizesSection"
+                        Margin="0,0,0,14"
+                        Padding="14"
+                        Background="{StaticResource SurfaceMutedBrush}"
+                        BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Visibility="Collapsed">
+                    <StackPanel>
+                        <CheckBox x:Name="UseSizesCheckBox"
+                                  Content="Manejar tallas para este producto"
+                                  FontWeight="SemiBold"
+                                  Foreground="{StaticResource TextPrimaryBrush}"
+                                  Checked="SizesOption_Changed"
+                                  Unchecked="SizesOption_Changed" />
+                        <TextBlock Text="Déjalo sin marcar para vender la prenda sin tallas."
+                                   Margin="22,2,0,0"
+                                   FontSize="12"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+
+                        <StackPanel x:Name="SizesConfigPanel" Margin="0,14,0,0" Visibility="Collapsed">
+                            <TextBlock Text="Tallas predeterminadas" Style="{StaticResource FieldLabel}" />
+                            <WrapPanel Margin="0,6,0,10">
+                                <Button Content="Letras (XS–XXL)" Tag="XS,S,M,L,XL,XXL"
+                                        Style="{StaticResource SoftButton}" Padding="10,6" Margin="0,0,8,8"
+                                        Click="AddPresetSizes_Click" />
+                                <Button Content="Números (28–40)" Tag="28,30,32,34,36,38,40"
+                                        Style="{StaticResource SoftButton}" Padding="10,6" Margin="0,0,8,8"
+                                        Click="AddPresetSizes_Click" />
+                                <Button Content="Infantil (2–16)" Tag="2,4,6,8,10,12,14,16"
+                                        Style="{StaticResource SoftButton}" Padding="10,6" Margin="0,0,8,8"
+                                        Click="AddPresetSizes_Click" />
+                                <Button Content="Calzado (22–29)" Tag="22,23,24,25,26,27,28,29"
+                                        Style="{StaticResource SoftButton}" Padding="10,6" Margin="0,0,8,8"
+                                        Click="AddPresetSizes_Click" />
+                                <Button Content="Unitalla" Tag="Unitalla"
+                                        Style="{StaticResource SoftButton}" Padding="10,6" Margin="0,0,8,8"
+                                        Click="AddPresetSizes_Click" />
+                            </WrapPanel>
+
+                            <TextBlock Text="Talla personalizada" Style="{StaticResource FieldLabel}" />
+                            <Grid Margin="0,6,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="CustomSizeTextBox"
+                                         Height="36"
+                                         ToolTip="Ejemplo: 3XL, 32x30, Chica. Separa varias con comas."
+                                         KeyDown="CustomSizeTextBox_KeyDown" />
+                                <Button Grid.Column="1"
+                                        Content="+ Agregar talla"
+                                        Margin="8,0,0,0"
+                                        Padding="12,6"
+                                        Style="{StaticResource PrimaryButton}"
+                                        Click="AddCustomSize_Click" />
+                            </Grid>
+
+                            <TextBlock Text="Datos compartidos entre todas las tallas" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="Lo que desmarques se captura por separado en cada talla. La existencia siempre es por talla."
+                                       Margin="0,2,0,6"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <WrapPanel Margin="0,0,0,10">
+                                <CheckBox x:Name="SharePriceCheckBox" Content="Precio de venta" IsChecked="True"
+                                          Margin="0,0,18,6" Checked="SizesOption_Changed" Unchecked="SizesOption_Changed" />
+                                <CheckBox x:Name="ShareCostCheckBox" Content="Costo" IsChecked="True"
+                                          Margin="0,0,18,6" Checked="SizesOption_Changed" Unchecked="SizesOption_Changed" />
+                                <CheckBox x:Name="ShareMinStockCheckBox" Content="Mínimo de inventario" IsChecked="True"
+                                          Margin="0,0,18,6" Checked="SizesOption_Changed" Unchecked="SizesOption_Changed" />
+                                <CheckBox x:Name="ShareBarcodeCheckBox" Content="Código de barras" IsChecked="True"
+                                          Margin="0,0,18,6" Checked="SizesOption_Changed" Unchecked="SizesOption_Changed" />
+                            </WrapPanel>
+
+                            <DataGrid x:Name="SizesGrid"
+                                      AutoGenerateColumns="False"
+                                      CanUserAddRows="False"
+                                      CanUserDeleteRows="False"
+                                      CanUserReorderColumns="False"
+                                      CanUserSortColumns="False"
+                                      HeadersVisibility="Column"
+                                      GridLinesVisibility="Horizontal"
+                                      HorizontalGridLinesBrush="{StaticResource BorderBrush}"
+                                      BorderBrush="{StaticResource InputBorderBrush}"
+                                      Background="{StaticResource SurfaceBrush}"
+                                      RowBackground="{StaticResource SurfaceBrush}"
+                                      SelectionMode="Single"
+                                      SelectionUnit="FullRow"
+                                      MaxHeight="280"
+                                      RowHeight="38">
+                                <DataGrid.Columns>
+                                    <DataGridTemplateColumn Header="Talla" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="2" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn x:Name="SizeBarcodeColumn" Header="Código" Width="1.3*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding Barcode, UpdateSourceTrigger=PropertyChanged}" Margin="2" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn x:Name="SizePriceColumn" Header="Precio" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" Margin="2" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn x:Name="SizeCostColumn" Header="Costo" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding Cost, UpdateSourceTrigger=PropertyChanged}" Margin="2" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Header="Existencia" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding Stock, UpdateSourceTrigger=PropertyChanged}" Margin="2" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn x:Name="SizeMinStockColumn" Header="Mínimo" Width="*">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding MinStock, UpdateSourceTrigger=PropertyChanged}" Margin="2" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTemplateColumn Width="44">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Button Content="✕"
+                                                        Style="{StaticResource DangerButton}"
+                                                        Width="30"
+                                                        Height="30"
+                                                        Padding="0"
+                                                        ToolTip="Quitar talla"
+                                                        Tag="{Binding}"
+                                                        Click="RemoveSize_Click" />
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock x:Name="SizesEmptyText"
+                                       Text="Aún no hay tallas. Usa una lista predeterminada o agrega tallas personalizadas."
+                                       Margin="0,8,0,0"
+                                       FontSize="12"
+                                       TextWrapping="Wrap"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
 
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -87,11 +251,11 @@
                         <ColumnDefinition Width="16" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel>
+                    <StackPanel x:Name="PricePanel">
                         <TextBlock Text="Precio de venta *" Style="{StaticResource FieldLabel}" />
                         <TextBox x:Name="PriceTextBox" Height="38" Margin="0,6,0,14" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2">
+                    <StackPanel x:Name="CostPanel" Grid.Column="2">
                         <TextBlock Text="Costo *" Style="{StaticResource FieldLabel}" />
                         <TextBox x:Name="CostTextBox" Height="38" Margin="0,6,0,14" />
                     </StackPanel>
@@ -103,12 +267,12 @@
                         <ColumnDefinition Width="16" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel>
+                    <StackPanel x:Name="StockPanel">
                         <TextBlock Text="Existencia *" Style="{StaticResource FieldLabel}" />
                         <TextBox x:Name="StockTextBox" Height="38" Margin="0,6,0,14" />
                     </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="Mínimo de inventario *" Style="{StaticResource FieldLabel}" />
+                    <StackPanel x:Name="MinStockPanel" Grid.Column="2">
+                        <TextBlock x:Name="MinStockLabel" Text="Mínimo de inventario *" Style="{StaticResource FieldLabel}" />
                         <TextBox x:Name="MinStockTextBox" Height="38" Margin="0,6,0,14" />
                     </StackPanel>
                 </Grid>

@@ -14,7 +14,9 @@ public class ProductRepository : IProductRepository
     public async Task<IReadOnlyList<Product>> GetAllAsync(string? search = null, CancellationToken ct = default)
     {
         await using var db = await _factory.CreateDbContextAsync(ct);
-        IQueryable<Product> query = db.Products.AsNoTracking();
+        IQueryable<Product> query = db.Products
+            .AsNoTracking()
+            .Include(p => p.Sizes.OrderBy(size => size.SortOrder));
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -22,7 +24,8 @@ public class ProductRepository : IProductRepository
             query = query.Where(p =>
                 EF.Functions.Like(p.Name, pattern) ||
                 (p.Barcode != null && EF.Functions.Like(p.Barcode, pattern)) ||
-                (p.Category != null && EF.Functions.Like(p.Category, pattern)));
+                (p.Category != null && EF.Functions.Like(p.Category, pattern)) ||
+                p.Sizes.Any(size => size.Barcode != null && EF.Functions.Like(size.Barcode, pattern)));
         }
 
         return await query.OrderBy(p => p.Name).ToListAsync(ct);
@@ -31,13 +34,17 @@ public class ProductRepository : IProductRepository
     public async Task<Product?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         await using var db = await _factory.CreateDbContextAsync(ct);
-        return await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id, ct);
+        return await db.Products
+            .AsNoTracking()
+            .Include(p => p.Sizes.OrderBy(size => size.SortOrder))
+            .FirstOrDefaultAsync(p => p.Id == id, ct);
     }
 
     public async Task AddAsync(Product product, CancellationToken ct = default)
     {
         await using var db = await _factory.CreateDbContextAsync(ct);
         await EnsureBarcodeIsUniqueAsync(db, product, ct);
+        NormalizeSizes(product);
 
         product.CreatedAt = product.UpdatedAt = DateTime.UtcNow;
         db.Products.Add(product);
@@ -47,10 +54,14 @@ public class ProductRepository : IProductRepository
     public async Task UpdateAsync(Product product, CancellationToken ct = default)
     {
         await using var db = await _factory.CreateDbContextAsync(ct);
-        var current = await db.Products.FirstOrDefaultAsync(p => p.Id == product.Id, ct)
+        var current = await db.Products
+                          .Include(p => p.Sizes)
+                          .FirstOrDefaultAsync(p => p.Id == product.Id, ct)
                       ?? throw new InvalidOperationException("El producto ya no existe.");
 
         await EnsureBarcodeIsUniqueAsync(db, product, ct);
+        NormalizeSizes(product);
+        SyncSizes(db, current, product.Sizes);
 
         current.Barcode = product.Barcode;
         current.Name = product.Name;
@@ -60,6 +71,7 @@ public class ProductRepository : IProductRepository
         current.Stock = product.Stock;
         current.MinStock = product.MinStock;
         current.ImagePath = product.ImagePath;
+        current.HasSizes = product.HasSizes;
         current.IsActive = product.IsActive;
         current.UpdatedAt = DateTime.UtcNow;
 
@@ -88,6 +100,9 @@ public class ProductRepository : IProductRepository
             if (!product.IsActive)
                 throw new InvalidOperationException($"El producto {product.Name} ya no está activo.");
 
+            if (product.HasSizes)
+                throw new InvalidOperationException($"Selecciona una talla para {product.Name}.");
+
             if (product.Stock < quantity)
                 throw new InvalidOperationException(
                     $"Existencia insuficiente para {product.Name}. Disponible: {product.Stock}; solicitado: {quantity}.");
@@ -111,15 +126,85 @@ public class ProductRepository : IProductRepository
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>Deja las tallas listas para guardar y calcula la existencia total.</summary>
+    private static void NormalizeSizes(Product product)
+    {
+        if (!product.HasSizes)
+        {
+            product.Sizes = [];
+            return;
+        }
+
+        if (product.Sizes.Count == 0)
+            throw new InvalidOperationException("Agrega al menos una talla o desactiva el manejo de tallas.");
+
+        var order = 0;
+        foreach (var size in product.Sizes)
+        {
+            size.Name = size.Name.Trim();
+            size.ProductId = product.Id;
+            size.SortOrder = order++;
+        }
+
+        product.Stock = product.Sizes.Sum(size => size.Stock);
+    }
+
+    private static void SyncSizes(AppDbContext db, Product current, IReadOnlyCollection<ProductSize> sizes)
+    {
+        var incoming = sizes.ToDictionary(size => size.Id);
+
+        foreach (var existing in current.Sizes.Where(size => !incoming.ContainsKey(size.Id)).ToList())
+        {
+            current.Sizes.Remove(existing);
+            db.ProductSizes.Remove(existing);
+        }
+
+        foreach (var size in sizes)
+        {
+            var existing = current.Sizes.FirstOrDefault(item => item.Id == size.Id);
+            if (existing is null)
+            {
+                // Se agrega explícitamente para que EF lo trate como nuevo (la clave ya viene asignada).
+                db.ProductSizes.Add(size);
+                continue;
+            }
+
+            existing.Name = size.Name;
+            existing.Barcode = size.Barcode;
+            existing.Price = size.Price;
+            existing.Cost = size.Cost;
+            existing.Stock = size.Stock;
+            existing.MinStock = size.MinStock;
+            existing.SortOrder = size.SortOrder;
+        }
+    }
+
     private static async Task EnsureBarcodeIsUniqueAsync(AppDbContext db, Product product, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(product.Barcode)) return;
+        var barcodes = product.Sizes
+            .Where(size => product.HasSizes && !string.IsNullOrWhiteSpace(size.Barcode))
+            .Select(size => size.Barcode!.Trim())
+            .Prepend(product.Barcode?.Trim())
+            .Where(barcode => !string.IsNullOrWhiteSpace(barcode))
+            .Cast<string>()
+            .ToList();
 
-        var exists = await db.Products.AnyAsync(
-            p => p.Barcode == product.Barcode && p.Id != product.Id, ct);
+        var repeated = barcodes
+            .GroupBy(barcode => barcode, StringComparer.OrdinalIgnoreCase)
+            .FirstOrDefault(group => group.Count() > 1);
+        if (repeated is not null)
+            throw new InvalidOperationException($"El código de barras {repeated.Key} está repetido en este producto.");
 
-        if (exists)
-            throw new InvalidOperationException($"Ya existe un producto con el código de barras {product.Barcode}.");
+        foreach (var barcode in barcodes)
+        {
+            var usedByProduct = await db.Products.AnyAsync(
+                p => p.Barcode == barcode && p.Id != product.Id, ct);
+            var usedBySize = await db.ProductSizes.AnyAsync(
+                size => size.Barcode == barcode && size.ProductId != product.Id &&
+                        db.Products.Any(p => p.Id == size.ProductId && p.HasSizes), ct);
+
+            if (usedByProduct || usedBySize)
+                throw new InvalidOperationException($"Ya existe un producto con el código de barras {barcode}.");
+        }
     }
 }
-

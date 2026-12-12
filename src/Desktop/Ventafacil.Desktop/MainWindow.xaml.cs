@@ -162,7 +162,7 @@ public partial class MainWindow : Window
             var products = await _productsRepository.GetAllAsync();
             var rows = new List<string>
             {
-                "Nombre,Código de barras,Categoría,Precio,Costo,Existencia,Mínimo de inventario,Activo"
+                "Nombre,Código de barras,Categoría,Precio,Costo,Existencia,Mínimo de inventario,Activo,Tallas"
             };
 
             rows.AddRange(products.Select(product => string.Join(",",
@@ -173,7 +173,11 @@ public partial class MainWindow : Window
                 product.Cost.ToString("F2", CultureInfo.InvariantCulture),
                 product.Stock.ToString(CultureInfo.InvariantCulture),
                 product.MinStock.ToString(CultureInfo.InvariantCulture),
-                product.IsActive ? "Sí" : "No")));
+                product.IsActive ? "Sí" : "No",
+                CsvField(product.HasSizes
+                    ? string.Join(" | ", product.Sizes.Select(size =>
+                        $"{size.Name}: {size.Stock} ({product.GetPrice(size).ToString("F2", CultureInfo.InvariantCulture)})"))
+                    : null))));
 
             await File.WriteAllLinesAsync(dialog.FileName, rows, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             MessageBox.Show(
@@ -273,8 +277,7 @@ public partial class MainWindow : Window
         try
         {
             await _productsRepository.DeleteAsync(product.Id);
-            var cartItem = _cart.FirstOrDefault(item => item.ProductId == product.Id);
-            if (cartItem is not null)
+            foreach (var cartItem in _cart.Where(item => item.ProductId == product.Id).ToList())
                 _cart.Remove(cartItem);
             UpdateCartSummary();
             await RefreshInventoryAsync();
@@ -297,17 +300,28 @@ public partial class MainWindow : Window
 
     private void UpdateCartProduct(Product product)
     {
-        var cartItem = _cart.FirstOrDefault(item => item.ProductId == product.Id);
-        if (cartItem is null)
-            return;
-
-        var index = _cart.IndexOf(cartItem);
-        _cart[index] = cartItem with
+        foreach (var cartItem in _cart.Where(item => item.ProductId == product.Id).ToList())
         {
-            Name = product.Name,
-            UnitPrice = product.Price,
-            ImagePath = product.ImagePath
-        };
+            var index = _cart.IndexOf(cartItem);
+            var size = cartItem.SizeId is { } sizeId
+                ? product.Sizes.FirstOrDefault(candidate => candidate.Id == sizeId)
+                : null;
+
+            // Si cambió el manejo de tallas o se quitó la talla, el artículo ya no es válido.
+            if (product.HasSizes != (cartItem.SizeId is not null) || (product.HasSizes && size is null))
+            {
+                _cart.RemoveAt(index);
+                continue;
+            }
+
+            _cart[index] = cartItem with
+            {
+                Name = CartItemName(product, size),
+                SizeName = size?.Name,
+                UnitPrice = product.GetPrice(size),
+                ImagePath = product.ImagePath
+            };
+        }
         UpdateCartSummary();
     }
 
@@ -434,9 +448,31 @@ public partial class MainWindow : Window
         if (sender is not FrameworkElement { Tag: Product product })
             return;
 
-        var existingItem = _cart.FirstOrDefault(item => item.ProductId == product.Id);
+        ProductSize? size = null;
+        if (product.HasSizes && product.Sizes.Count > 0)
+        {
+            var picker = new SizePickerWindow(
+                product,
+                candidate => _cart.Where(item => item.SizeId == candidate.Id).Sum(item => item.Quantity))
+            {
+                Owner = this
+            };
+            if (picker.ShowDialog() != true || picker.SelectedSize is null)
+                return;
+
+            size = picker.SelectedSize;
+        }
+
+        var existingItem = _cart.FirstOrDefault(item => item.ProductId == product.Id && item.SizeId == size?.Id);
         if (existingItem is null)
-            _cart.Add(new CartItem(product.Id, product.Name, product.Price, 1, product.ImagePath));
+            _cart.Add(new CartItem(
+                product.Id,
+                size?.Id,
+                size?.Name,
+                CartItemName(product, size),
+                product.GetPrice(size),
+                1,
+                product.ImagePath));
         else
         {
             var index = _cart.IndexOf(existingItem);
@@ -484,7 +520,7 @@ public partial class MainWindow : Window
             CultureInfo.CurrentCulture) as System.Windows.Media.Imaging.BitmapSource;
         SelectedProductName.Text = product.Name;
         SelectedProductPrice.Text = product.Price.ToString("C2", CultureInfo.GetCultureInfo("es-MX"));
-        SelectedProductStock.Text = $"Existencia: {product.Stock}";
+        SelectedProductStock.Text = product.SizesSummary ?? $"Existencia: {product.Stock}";
         SelectedProductPreview.Visibility = Visibility.Visible;
     }
 
@@ -509,6 +545,8 @@ public partial class MainWindow : Window
             Items = _cart.Select(item => new SaleItem
             {
                 ProductId = item.ProductId,
+                ProductSizeId = item.SizeId,
+                SizeName = item.SizeName,
                 ProductName = item.Name,
                 UnitPrice = item.UnitPrice,
                 Quantity = item.Quantity
@@ -602,7 +640,17 @@ public partial class MainWindow : Window
         SellButton.IsEnabled = _cart.Count > 0;
     }
 
-    private sealed record CartItem(Guid ProductId, string Name, decimal UnitPrice, int Quantity, string? ImagePath)
+    private static string CartItemName(Product product, ProductSize? size) =>
+        size is null ? product.Name : $"{product.Name} - Talla {size.Name}";
+
+    private sealed record CartItem(
+        Guid ProductId,
+        Guid? SizeId,
+        string? SizeName,
+        string Name,
+        decimal UnitPrice,
+        int Quantity,
+        string? ImagePath)
     {
         public decimal LineTotal => UnitPrice * Quantity;
     }

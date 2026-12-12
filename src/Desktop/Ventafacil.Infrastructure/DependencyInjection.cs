@@ -54,27 +54,52 @@ public static class DependencyInjection
             CREATE INDEX IF NOT EXISTS "IX_SaleItems_SaleId" ON "SaleItems" ("SaleId");
             """);
 
-        // Permite actualizar bases creadas antes de que existiera la columna de imagen.
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE IF NOT EXISTS "ProductSizes" (
+                "Id" TEXT NOT NULL CONSTRAINT "PK_ProductSizes" PRIMARY KEY,
+                "ProductId" TEXT NOT NULL,
+                "Name" TEXT NOT NULL,
+                "Barcode" TEXT NULL,
+                "Price" INTEGER NULL,
+                "Cost" INTEGER NULL,
+                "Stock" INTEGER NOT NULL,
+                "MinStock" INTEGER NULL,
+                "SortOrder" INTEGER NOT NULL,
+                CONSTRAINT "FK_ProductSizes_Products_ProductId" FOREIGN KEY ("ProductId")
+                    REFERENCES "Products" ("Id") ON DELETE CASCADE
+            );
+            CREATE INDEX IF NOT EXISTS "IX_ProductSizes_ProductId" ON "ProductSizes" ("ProductId");
+            """);
+
+        // Permite actualizar bases creadas antes de que existieran estas columnas.
+        await EnsureColumnAsync(db, "Products", "ImagePath", "TEXT NULL");
+        await EnsureColumnAsync(db, "Products", "HasSizes", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "SaleItems", "ProductSizeId", "TEXT NULL");
+        await EnsureColumnAsync(db, "SaleItems", "SizeName", "TEXT NULL");
+    }
+
+    private static async Task EnsureColumnAsync(AppDbContext db, string table, string column, string definition)
+    {
         var connection = db.Database.GetDbConnection();
         await connection.OpenAsync();
-        await using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA table_info(\"Products\")";
-        await using var reader = await command.ExecuteReaderAsync();
-        var hasImagePath = false;
-        while (await reader.ReadAsync())
+        try
         {
-            if (string.Equals(reader["name"]?.ToString(), "ImagePath", StringComparison.OrdinalIgnoreCase))
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"PRAGMA table_info(\"{table}\")";
+            await using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
             {
-                hasImagePath = true;
-                break;
+                if (string.Equals(reader["name"]?.ToString(), column, StringComparison.OrdinalIgnoreCase))
+                    return;
             }
         }
-        await reader.CloseAsync();
-        await connection.CloseAsync();
+        finally
+        {
+            await connection.CloseAsync();
+        }
 
-        if (!hasImagePath)
-            await db.Database.ExecuteSqlRawAsync(
-                "ALTER TABLE \"Products\" ADD COLUMN \"ImagePath\" TEXT NULL");
+#pragma warning disable EF1002 // Nombres de tabla/columna fijos definidos en este archivo.
+        await db.Database.ExecuteSqlRawAsync($"ALTER TABLE \"{table}\" ADD COLUMN \"{column}\" {definition}");
+#pragma warning restore EF1002
     }
 }
-

@@ -36,6 +36,7 @@ public class SaleRepository : ISaleRepository
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var productIds = sale.Items.Select(item => item.ProductId).Distinct().ToList();
         var products = await db.Products
+            .Include(product => product.Sizes)
             .Where(product => productIds.Contains(product.Id))
             .ToDictionaryAsync(product => product.Id, ct);
 
@@ -47,11 +48,31 @@ public class SaleRepository : ISaleRepository
             if (!product.IsActive)
                 throw new InvalidOperationException($"El producto {product.Name} ya no está activo.");
 
-            if (product.Stock < item.Quantity)
-                throw new InvalidOperationException(
-                    $"Existencia insuficiente para {product.Name}. Disponible: {product.Stock}; solicitado: {item.Quantity}.");
+            if (product.HasSizes)
+            {
+                if (item.ProductSizeId is not { } sizeId)
+                    throw new InvalidOperationException($"Selecciona una talla para {product.Name}.");
 
-            product.Stock -= item.Quantity;
+                var size = product.Sizes.FirstOrDefault(candidate => candidate.Id == sizeId)
+                           ?? throw new InvalidOperationException(
+                               $"La talla {item.SizeName} de {product.Name} ya no está disponible.");
+
+                if (size.Stock < item.Quantity)
+                    throw new InvalidOperationException(
+                        $"Existencia insuficiente para {product.Name} talla {size.Name}. Disponible: {size.Stock}; solicitado: {item.Quantity}.");
+
+                size.Stock -= item.Quantity;
+                product.Stock = product.Sizes.Sum(candidate => candidate.Stock);
+            }
+            else
+            {
+                if (product.Stock < item.Quantity)
+                    throw new InvalidOperationException(
+                        $"Existencia insuficiente para {product.Name}. Disponible: {product.Stock}; solicitado: {item.Quantity}.");
+
+                product.Stock -= item.Quantity;
+            }
+
             product.UpdatedAt = DateTime.UtcNow;
         }
 
