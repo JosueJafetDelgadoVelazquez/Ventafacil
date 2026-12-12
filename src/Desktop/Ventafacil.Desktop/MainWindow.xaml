@@ -7,6 +7,8 @@
         Width="1180"
         MinHeight="620"
         MinWidth="900"
+        MaxWidth="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Width}"
+        MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
         WindowStartupLocation="CenterScreen"
         Loaded="Window_Loaded"
         FontFamily="Segoe UI"
@@ -26,7 +28,8 @@
                     <GradientStop Offset="1" Color="#1F5482" />
                 </LinearGradientBrush>
             </Grid.Background>
-            <Border Width="400"
+            <Border MaxWidth="400"
+                    Margin="16"
                     Padding="36"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
@@ -57,12 +60,12 @@
                                HorizontalAlignment="Center" />
                     <TextBlock Text="Contraseña" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
                     <PasswordBox x:Name="LoginPasswordBox"
-                                 Height="44"
+                                 MinHeight="44"
                                  FontSize="16"
                                  KeyDown="LoginPasswordBox_KeyDown" />
                     <Button Content="Iniciar sesión"
                             Style="{StaticResource PrimaryButton}"
-                            Height="44"
+                            MinHeight="44"
                             Margin="0,18,0,0"
                             FontSize="14"
                             Click="Login_Click" />
@@ -182,13 +185,12 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBox x:Name="ProductSearchBox"
-                                         Height="40"
                                          ToolTip="Nombre, código de barras o categoría"
                                          KeyDown="ProductSearchBox_KeyDown" />
                                 <Button Grid.Column="1"
                                         Content="Buscar"
                                         Style="{StaticResource PrimaryButton}"
-                                        Height="40"
+                                        MinHeight="40"
                                         Margin="10,0,0,0"
                                         Padding="18,6"
                                         Click="SearchProducts_Click" />
@@ -808,17 +810,17 @@
 
                                 <StackPanel x:Name="CurrentPasswordPanel" Visibility="Collapsed">
                                     <TextBlock Text="Contraseña actual" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                                    <PasswordBox x:Name="CurrentPasswordBox" Height="40" />
+                                    <PasswordBox x:Name="CurrentPasswordBox" />
                                 </StackPanel>
 
                                 <TextBlock Text="Nueva contraseña (mínimo 6 caracteres)"
                                            Style="{StaticResource FieldLabel}"
                                            Margin="0,16,0,6" />
-                                <PasswordBox x:Name="NewPasswordBox" Height="40" />
+                                <PasswordBox x:Name="NewPasswordBox" />
                                 <TextBlock Text="Confirma la nueva contraseña"
                                            Style="{StaticResource FieldLabel}"
                                            Margin="0,14,0,6" />
-                                <PasswordBox x:Name="ConfirmNewPasswordBox" Height="40" />
+                                <PasswordBox x:Name="ConfirmNewPasswordBox" />
                                 <TextBlock x:Name="PasswordSettingsStatus"
                                            Margin="0,12,0,0"
                                            Foreground="{StaticResource DangerBrush}"

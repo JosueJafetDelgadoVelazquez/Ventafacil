@@ -4,8 +4,10 @@
         Title="Crear producto"
         Width="680"
         Height="800"
-        MinWidth="560"
-        MinHeight="600"
+        MinWidth="480"
+        MinHeight="480"
+        MaxWidth="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Width}"
+        MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
         FontFamily="Segoe UI"
@@ -65,17 +67,15 @@
                 </StackPanel>
 
                 <TextBlock Text="Nombre *" Style="{StaticResource FieldLabel}" />
-                <TextBox x:Name="NameTextBox" Height="38" Margin="0,6,0,14" />
+                <TextBox x:Name="NameTextBox" Margin="0,6,0,14" />
 
                 <TextBlock Text="Código de barras" Style="{StaticResource FieldLabel}" />
-                <TextBox x:Name="BarcodeTextBox" Height="38" Margin="0,6,0,14" />
+                <TextBox x:Name="BarcodeTextBox" Margin="0,6,0,14" />
 
                 <TextBlock Text="Categoría" Style="{StaticResource FieldLabel}" />
                 <ComboBox x:Name="CategoryComboBox"
                           IsEditable="True"
-                          Height="38"
                           Margin="0,6,0,14"
-                          Padding="8"
                           SelectedIndex="-1"
                           TextBoxBase.TextChanged="CategoryComboBox_TextChanged"
                           SelectionChanged="CategoryComboBox_SelectionChanged">
@@ -132,7 +132,6 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBox x:Name="CustomSizeTextBox"
-                                         Height="36"
                                          ToolTip="Ejemplo: 3XL, 32x30, Chica. Separa varias con comas."
                                          KeyDown="CustomSizeTextBox_KeyDown" />
                                 <Button Grid.Column="1"
@@ -175,47 +174,47 @@
                                       SelectionMode="Single"
                                       SelectionUnit="FullRow"
                                       MaxHeight="280"
-                                      RowHeight="38">
+                                      MinRowHeight="40">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="Talla" Width="*">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="2" />
+                                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CellTextBox}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                     <DataGridTemplateColumn x:Name="SizeBarcodeColumn" Header="Código" Width="1.3*">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBox Text="{Binding Barcode, UpdateSourceTrigger=PropertyChanged}" Margin="2" />
+                                                <TextBox Text="{Binding Barcode, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CellTextBox}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                     <DataGridTemplateColumn x:Name="SizePriceColumn" Header="Precio" Width="*">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBox Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" Margin="2" />
+                                                <TextBox Text="{Binding Price, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CellTextBox}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                     <DataGridTemplateColumn x:Name="SizeCostColumn" Header="Costo" Width="*">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBox Text="{Binding Cost, UpdateSourceTrigger=PropertyChanged}" Margin="2" />
+                                                <TextBox Text="{Binding Cost, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CellTextBox}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                     <DataGridTemplateColumn Header="Existencia" Width="*">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBox Text="{Binding Stock, UpdateSourceTrigger=PropertyChanged}" Margin="2" />
+                                                <TextBox Text="{Binding Stock, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CellTextBox}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                     <DataGridTemplateColumn x:Name="SizeMinStockColumn" Header="Mínimo" Width="*">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <TextBox Text="{Binding MinStock, UpdateSourceTrigger=PropertyChanged}" Margin="2" />
+                                                <TextBox Text="{Binding MinStock, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CellTextBox}" />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -224,8 +223,8 @@
                                             <DataTemplate>
                                                 <Button Content="✕"
                                                         Style="{StaticResource DangerButton}"
-                                                        Width="30"
-                                                        Height="30"
+                                                        MinWidth="30"
+                                                        MinHeight="30"
                                                         Padding="0"
                                                         ToolTip="Quitar talla"
                                                         Tag="{Binding}"
@@ -253,11 +252,11 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel x:Name="PricePanel">
                         <TextBlock Text="Precio de venta *" Style="{StaticResource FieldLabel}" />
-                        <TextBox x:Name="PriceTextBox" Height="38" Margin="0,6,0,14" />
+                        <TextBox x:Name="PriceTextBox" Margin="0,6,0,14" />
                     </StackPanel>
                     <StackPanel x:Name="CostPanel" Grid.Column="2">
                         <TextBlock Text="Costo *" Style="{StaticResource FieldLabel}" />
-                        <TextBox x:Name="CostTextBox" Height="38" Margin="0,6,0,14" />
+                        <TextBox x:Name="CostTextBox" Margin="0,6,0,14" />
                     </StackPanel>
                 </Grid>
 
@@ -269,11 +268,11 @@
                     </Grid.ColumnDefinitions>
                     <StackPanel x:Name="StockPanel">
                         <TextBlock Text="Existencia *" Style="{StaticResource FieldLabel}" />
-                        <TextBox x:Name="StockTextBox" Height="38" Margin="0,6,0,14" />
+                        <TextBox x:Name="StockTextBox" Margin="0,6,0,14" />
                     </StackPanel>
                     <StackPanel x:Name="MinStockPanel" Grid.Column="2">
                         <TextBlock x:Name="MinStockLabel" Text="Mínimo de inventario *" Style="{StaticResource FieldLabel}" />
-                        <TextBox x:Name="MinStockTextBox" Height="38" Margin="0,6,0,14" />
+                        <TextBox x:Name="MinStockTextBox" Margin="0,6,0,14" />
                     </StackPanel>
                 </Grid>
 
