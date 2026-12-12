@@ -19,11 +19,15 @@ public partial class ProductEditorWindow : Window
 
     private const string ClothingCategory = "Ropa";
 
+    // Evita actualizar la UI mientras InitializeComponent aún crea los controles.
+    private bool _isInitialized;
+
     public Product? SavedProduct { get; private set; }
 
     public ProductEditorWindow()
     {
         InitializeComponent();
+        _isInitialized = true;
         SizesGrid.ItemsSource = _sizes;
         _sizes.CollectionChanged += (_, _) => UpdateSizesUi();
         UpdateSizesUi();
@@ -308,8 +312,10 @@ public partial class ProductEditorWindow : Window
 
     private void UpdateSizesUi()
     {
-        if (SizesSection is null)
-            return; // Aún se está construyendo la ventana.
+        // Las casillas con IsChecked="True" disparan Checked durante InitializeComponent,
+        // antes de que existan los controles definidos más abajo en el XAML.
+        if (!_isInitialized)
+            return;
 
         var isClothing = IsClothing(CategoryComboBox.Text);
         var hasSizes = isClothing && UseSizesCheckBox.IsChecked == true;
