@@ -486,3 +486,6 @@ COMANDO_PARA_EJECUTAR.txt
 
 # Local Windows security helper scripts.
 Abrir-SmartAppControl.ps1
+
+# Local branching guide (personal notes, not versioned).
+RAMAS.md
