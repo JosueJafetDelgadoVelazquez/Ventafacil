@@ -132,6 +132,14 @@
                                 <TextBlock Text="Historial de ventas" Margin="12,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
+                        <Button x:Name="ReportsButton"
+                                Style="{StaticResource NavButton}"
+                                Click="Reports_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE9D2;" FontFamily="Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" />
+                                <TextBlock Text="Reportes" Margin="12,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
                         <Button x:Name="InventoryButton"
                                 Style="{StaticResource NavButton}"
                                 Click="Inventory_Click">
@@ -577,6 +585,243 @@
                                    TextAlignment="Center"
                                    IsHitTestVisible="False"
                                    Visibility="Collapsed" />
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Sales report -->
+            <Grid x:Name="ReportsContentView"
+                  Grid.Column="1"
+                  Margin="32,28"
+                  Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Margin="0,0,0,22">
+                    <TextBlock Text="Reporte de ventas" Style="{StaticResource PageTitle}" />
+                    <TextBlock Text="Elige un rango de fechas y consulta los totales por producto o por categoría"
+                               Style="{StaticResource PageSubtitle}" />
+                </StackPanel>
+
+                <!-- Filters -->
+                <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <WrapPanel>
+                            <StackPanel Margin="0,0,16,12">
+                                <TextBlock Text="Desde" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                                <DatePicker x:Name="ReportFromDatePicker"
+                                            MinWidth="160"
+                                            MinHeight="40"
+                                            FontSize="14"
+                                            VerticalContentAlignment="Center"
+                                            SelectedDateFormat="Short" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,24,12">
+                                <TextBlock Text="Hasta" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                                <DatePicker x:Name="ReportToDatePicker"
+                                            MinWidth="160"
+                                            MinHeight="40"
+                                            FontSize="14"
+                                            VerticalContentAlignment="Center"
+                                            SelectedDateFormat="Short" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,24,12">
+                                <TextBlock Text="Agrupar por" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ToggleButton x:Name="ReportByProductToggle"
+                                                  Content="Producto"
+                                                  MinHeight="40"
+                                                  MinWidth="110"
+                                                  IsChecked="True"
+                                                  Click="ReportGrouping_Click" />
+                                    <ToggleButton x:Name="ReportByCategoryToggle"
+                                                  Content="Categoría"
+                                                  MinHeight="40"
+                                                  MinWidth="110"
+                                                  Margin="8,0,0,0"
+                                                  Click="ReportGrouping_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Margin="0,0,0,12" VerticalAlignment="Bottom" Orientation="Horizontal">
+                                <Button Content="Generar reporte"
+                                        Style="{StaticResource PrimaryButton}"
+                                        MinHeight="40"
+                                        Padding="18,6"
+                                        Click="GenerateSalesReport_Click" />
+                                <Button x:Name="ExportSalesReportButton"
+                                        Content="Exportar CSV"
+                                        Style="{StaticResource SoftButton}"
+                                        MinHeight="40"
+                                        Margin="10,0,0,0"
+                                        Padding="18,6"
+                                        IsEnabled="False"
+                                        Click="ExportSalesReport_Click" />
+                            </StackPanel>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <TextBlock Text="Rangos rápidos:"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,0"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                            <Button Content="Hoy" Style="{StaticResource GhostButton}" Padding="10,5" Tag="Today" Click="ReportQuickRange_Click" />
+                            <Button Content="Últimos 7 días" Style="{StaticResource GhostButton}" Padding="10,5" Tag="Last7" Click="ReportQuickRange_Click" />
+                            <Button Content="Este mes" Style="{StaticResource GhostButton}" Padding="10,5" Tag="ThisMonth" Click="ReportQuickRange_Click" />
+                            <Button Content="Mes anterior" Style="{StaticResource GhostButton}" Padding="10,5" Tag="LastMonth" Click="ReportQuickRange_Click" />
+                            <Button Content="Este año" Style="{StaticResource GhostButton}" Padding="10,5" Tag="ThisYear" Click="ReportQuickRange_Click" />
+                        </WrapPanel>
+                        <TextBlock x:Name="ReportStatusText"
+                                   Margin="0,8,0,0"
+                                   Foreground="{StaticResource DangerBrush}"
+                                   TextWrapping="Wrap"
+                                   Visibility="Collapsed" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Summary -->
+                <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,16">
+                    <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="18,14">
+                        <StackPanel>
+                            <TextBlock Text="Total vendido" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock x:Name="ReportTotalText"
+                                       Text="$0.00"
+                                       Margin="0,4,0,0"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="4,0" Padding="18,14">
+                        <StackPanel>
+                            <TextBlock Text="Ventas" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock x:Name="ReportSalesCountText"
+                                       Text="0"
+                                       Margin="0,4,0,0"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="8,0,0,0" Padding="18,14">
+                        <StackPanel>
+                            <TextBlock Text="Artículos vendidos" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock x:Name="ReportQuantityText"
+                                       Text="0"
+                                       Margin="0,4,0,0"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+
+                <!-- Rows -->
+                <Border Grid.Row="3" Style="{StaticResource Card}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock x:Name="ReportRowsTitle" Text="Totales por producto" Style="{StaticResource SectionTitle}" />
+                        <Grid Grid.Row="1"
+                              Margin="10,12,10,6"
+                              TextElement.FontSize="12"
+                              TextElement.FontWeight="SemiBold"
+                              TextElement.Foreground="{StaticResource TextSecondaryBrush}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="130" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="ReportNameHeader" Text="PRODUCTO" />
+                            <TextBlock Grid.Column="1" Text="VENTAS" TextAlignment="Right" />
+                            <TextBlock Grid.Column="2" Text="CANTIDAD" TextAlignment="Right" />
+                            <TextBlock Grid.Column="3" Text="%" TextAlignment="Right" />
+                            <TextBlock Grid.Column="4" Text="TOTAL" TextAlignment="Right" />
+                        </Grid>
+                        <Grid Grid.Row="2">
+                            <ListView x:Name="ReportRowsList"
+                                      BorderThickness="0"
+                                      Background="Transparent"
+                                      ItemContainerStyle="{StaticResource CleanListItem}"
+                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Padding="10,12"
+                                                BorderBrush="{StaticResource BorderBrush}"
+                                                BorderThickness="0,0,0,1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="90" />
+                                                    <ColumnDefinition Width="90" />
+                                                    <ColumnDefinition Width="80" />
+                                                    <ColumnDefinition Width="130" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}"
+                                                               FontSize="14"
+                                                               FontWeight="SemiBold"
+                                                               TextWrapping="Wrap"
+                                                               Foreground="{StaticResource TextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding Category}"
+                                                               Margin="0,3,0,0"
+                                                               FontSize="12"
+                                                               Foreground="{StaticResource TextSecondaryBrush}">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="{x:Type TextBlock}">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Category}" Value="{x:Null}">
+                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding SalesCount}"
+                                                           TextAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                                                <TextBlock Grid.Column="2"
+                                                           Text="{Binding Quantity}"
+                                                           TextAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                                <TextBlock Grid.Column="3"
+                                                           Text="{Binding Share, StringFormat={}{0:P1}}"
+                                                           TextAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{StaticResource TextSecondaryBrush}" />
+                                                <TextBlock Grid.Column="4"
+                                                           Text="{Binding Total, StringFormat={}{0:C2}}"
+                                                           TextAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           FontSize="15"
+                                                           FontWeight="Bold"
+                                                           Foreground="{StaticResource TextPrimaryBrush}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                            <TextBlock x:Name="ReportEmptyText"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       Text="No hay ventas en el rango seleccionado."
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center"
+                                       IsHitTestVisible="False"
+                                       Visibility="Collapsed" />
+                        </Grid>
                     </Grid>
                 </Border>
             </Grid>

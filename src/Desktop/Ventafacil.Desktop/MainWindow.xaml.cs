@@ -59,17 +59,27 @@ public partial class MainWindow : Window
     {
         LoginView.Visibility = Visibility.Collapsed;
         PointOfSaleView.Visibility = Visibility.Visible;
-        SalesContentView.Visibility = Visibility.Visible;
-        SalesHistoryContentView.Visibility = Visibility.Collapsed;
-        InventoryContentView.Visibility = Visibility.Collapsed;
-        SettingsContentView.Visibility = Visibility.Collapsed;
-        SetActiveNavButton(PointOfSaleButton);
+        ShowContent(SalesContentView, PointOfSaleButton);
+    }
+
+    private void ShowContent(System.Windows.Controls.Grid view, System.Windows.Controls.Button navButton)
+    {
+        foreach (var candidate in new[]
+                 {
+                     SalesContentView, SalesHistoryContentView, ReportsContentView,
+                     InventoryContentView, SettingsContentView
+                 })
+        {
+            candidate.Visibility = candidate == view ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        SetActiveNavButton(navButton);
     }
 
     private void SetActiveNavButton(System.Windows.Controls.Button activeButton)
     {
         var activeBrush = (System.Windows.Media.Brush)FindResource("SidebarActiveBrush");
-        foreach (var button in new[] { PointOfSaleButton, SalesHistoryButton, InventoryButton, SettingsButton })
+        foreach (var button in new[] { PointOfSaleButton, SalesHistoryButton, ReportsButton, InventoryButton, SettingsButton })
         {
             button.Background = button == activeButton
                 ? activeBrush
@@ -80,11 +90,7 @@ public partial class MainWindow : Window
 
     private async void SalesHistory_Click(object sender, RoutedEventArgs e)
     {
-        SalesContentView.Visibility = Visibility.Collapsed;
-        SalesHistoryContentView.Visibility = Visibility.Visible;
-        InventoryContentView.Visibility = Visibility.Collapsed;
-        SettingsContentView.Visibility = Visibility.Collapsed;
-        SetActiveNavButton(SalesHistoryButton);
+        ShowContent(SalesHistoryContentView, SalesHistoryButton);
         await RefreshSalesHistoryAsync();
     }
 
@@ -96,21 +102,13 @@ public partial class MainWindow : Window
 
     private async void Inventory_Click(object sender, RoutedEventArgs e)
     {
-        SalesContentView.Visibility = Visibility.Collapsed;
-        SalesHistoryContentView.Visibility = Visibility.Collapsed;
-        InventoryContentView.Visibility = Visibility.Visible;
-        SettingsContentView.Visibility = Visibility.Collapsed;
-        SetActiveNavButton(InventoryButton);
+        ShowContent(InventoryContentView, InventoryButton);
         await RefreshInventoryAsync();
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        SalesContentView.Visibility = Visibility.Collapsed;
-        SalesHistoryContentView.Visibility = Visibility.Collapsed;
-        InventoryContentView.Visibility = Visibility.Collapsed;
-        SettingsContentView.Visibility = Visibility.Visible;
-        SetActiveNavButton(SettingsButton);
+        ShowContent(SettingsContentView, SettingsButton);
         ShowSettingsOptions();
     }
 

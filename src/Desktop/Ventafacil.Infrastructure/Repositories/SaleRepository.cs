@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Ventafacil.Domain.Abstractions;
 using Ventafacil.Domain.Entities;
+using Ventafacil.Domain.Reports;
 using Ventafacil.Infrastructure.Persistence;
 
 namespace Ventafacil.Infrastructure.Repositories;
@@ -19,6 +20,106 @@ public class SaleRepository : ISaleRepository
             .Include(sale => sale.Items)
             .OrderByDescending(sale => sale.SoldAt)
             .ToListAsync(ct);
+    }
+
+    public async Task<SalesReport> GetSalesReportAsync(
+        DateTime from,
+        DateTime to,
+        SalesReportGrouping grouping,
+        CancellationToken ct = default)
+    {
+        var start = from.Date;
+        var end = to.Date;
+        if (end < start)
+            (start, end) = (end, start);
+        var endExclusive = end.AddDays(1);
+
+        await using var db = await _factory.CreateDbContextAsync(ct);
+
+        // Los montos se guardan en centavos, así que la suma se hace en memoria.
+        var lines = await db.SaleItems
+            .AsNoTracking()
+            .Join(db.Sales.Where(sale => sale.SoldAt >= start && sale.SoldAt < endExclusive),
+                item => item.SaleId,
+                sale => sale.Id,
+                (item, sale) => new
+                {
+                    item.SaleId,
+                    item.ProductId,
+                    item.ProductName,
+                    item.SizeName,
+                    item.UnitPrice,
+                    item.Quantity
+                })
+            .ToListAsync(ct);
+
+        // Se incluyen productos eliminados para que sus ventas sigan apareciendo con su nombre y categoría.
+        var productIds = lines.Select(line => line.ProductId).Distinct().ToList();
+        var products = await db.Products
+            .AsNoTracking()
+            .IgnoreQueryFilters()
+            .Where(product => productIds.Contains(product.Id))
+            .Select(product => new { product.Id, product.Name, product.Category })
+            .ToDictionaryAsync(product => product.Id, ct);
+
+        const string noCategory = "Sin categoría";
+        var enriched = lines.Select(line =>
+        {
+            products.TryGetValue(line.ProductId, out var product);
+            var category = string.IsNullOrWhiteSpace(product?.Category) ? noCategory : product!.Category!.Trim();
+            var name = product?.Name ?? StripSize(line.ProductName, line.SizeName);
+            return new
+            {
+                line.SaleId,
+                line.ProductId,
+                Name = name,
+                Category = category,
+                line.Quantity,
+                Total = line.UnitPrice * line.Quantity
+            };
+        }).ToList();
+
+        var grandTotal = enriched.Sum(line => line.Total);
+
+        IEnumerable<SalesReportRow> rows = grouping == SalesReportGrouping.Category
+            ? enriched
+                .GroupBy(line => line.Category, StringComparer.CurrentCultureIgnoreCase)
+                .Select(group => new SalesReportRow(
+                    group.First().Category,
+                    null,
+                    group.Sum(line => line.Quantity),
+                    group.Sum(line => line.Total),
+                    group.Select(line => line.SaleId).Distinct().Count(),
+                    Share(group.Sum(line => line.Total), grandTotal)))
+            : enriched
+                .GroupBy(line => line.ProductId)
+                .Select(group => new SalesReportRow(
+                    group.First().Name,
+                    group.First().Category,
+                    group.Sum(line => line.Quantity),
+                    group.Sum(line => line.Total),
+                    group.Select(line => line.SaleId).Distinct().Count(),
+                    Share(group.Sum(line => line.Total), grandTotal)));
+
+        return new SalesReport(
+            start,
+            end,
+            grouping,
+            rows.OrderByDescending(row => row.Total).ThenBy(row => row.Name).ToList(),
+            enriched.Select(line => line.SaleId).Distinct().Count(),
+            enriched.Sum(line => line.Quantity),
+            grandTotal);
+    }
+
+    private static decimal Share(decimal value, decimal total) =>
+        total == 0 ? 0 : value / total;
+
+    private static string StripSize(string productName, string? sizeName)
+    {
+        var suffix = $" - Talla {sizeName}";
+        return sizeName is not null && productName.EndsWith(suffix, StringComparison.Ordinal)
+            ? productName[..^suffix.Length]
+            : productName;
     }
 
     public async Task CompleteSaleAsync(Sale sale, CancellationToken ct = default)
