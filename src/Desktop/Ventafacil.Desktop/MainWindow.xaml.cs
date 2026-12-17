@@ -62,9 +62,9 @@ public partial class MainWindow : Window
         ShowContent(SalesContentView, PointOfSaleButton);
     }
 
-    private void ShowContent(System.Windows.Controls.Grid view, System.Windows.Controls.Button navButton)
+    private void ShowContent(FrameworkElement view, System.Windows.Controls.Button navButton)
     {
-        foreach (var candidate in new[]
+        foreach (var candidate in new FrameworkElement[]
                  {
                      SalesContentView, SalesHistoryContentView, ReportsContentView,
                      InventoryContentView, SettingsContentView

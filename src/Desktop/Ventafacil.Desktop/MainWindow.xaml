@@ -590,10 +590,12 @@
             </Grid>
 
             <!-- Sales report -->
-            <Grid x:Name="ReportsContentView"
-                  Grid.Column="1"
-                  Margin="32,28"
-                  Visibility="Collapsed">
+            <ScrollViewer x:Name="ReportsContentView"
+                          Grid.Column="1"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Visibility="Collapsed">
+            <Grid Margin="32,28">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
@@ -719,7 +721,7 @@
                 </UniformGrid>
 
                 <!-- Rows -->
-                <Border Grid.Row="3" Style="{StaticResource Card}">
+                <Border Grid.Row="3" Style="{StaticResource Card}" MinHeight="260">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -825,6 +827,7 @@
                     </Grid>
                 </Border>
             </Grid>
+            </ScrollViewer>
 
             <!-- Inventory -->
             <Grid x:Name="InventoryContentView"
@@ -1023,11 +1026,11 @@
                                                    Foreground="{StaticResource AccentBrush}" />
                                     </Border>
                                     <StackPanel Width="230" Margin="16,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="Reportes de inventario"
+                                        <TextBlock Text="Reportes"
                                                    FontSize="16"
                                                    FontWeight="SemiBold"
                                                    Foreground="{StaticResource TextPrimaryBrush}" />
-                                        <TextBlock Text="Generar un reporte CSV del inventario"
+                                        <TextBlock Text="Reporte de ventas y reporte CSV del inventario"
                                                    Margin="0,4,0,0"
                                                    Foreground="{StaticResource TextSecondaryBrush}"
                                                    TextWrapping="Wrap" />
@@ -1091,12 +1094,23 @@
                                         Padding="10,6"
                                         Click="SettingsOptions_Click" />
                                 <TextBlock Text="Reportes" Style="{StaticResource SectionTitle}" FontSize="20" />
+                                <TextBlock Text="Reporte de ventas" Style="{StaticResource FieldLabel}" Margin="0,14,0,0" />
+                                <TextBlock Text="Consulta los totales vendidos por producto o por categoría en el rango de fechas que elijas."
+                                           Margin="0,4,0,12"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                                <Button Content="Crear reporte de ventas"
+                                        Style="{StaticResource PrimaryButton}"
+                                        HorizontalAlignment="Left"
+                                        Padding="18,10"
+                                        Click="Reports_Click" />
+                                <TextBlock Text="Reporte de inventario" Style="{StaticResource FieldLabel}" Margin="0,24,0,0" />
                                 <TextBlock Text="Genera un archivo CSV con el inventario actual, incluyendo precios, categorías y existencias."
-                                           Margin="0,6,0,18"
+                                           Margin="0,4,0,12"
                                            Foreground="{StaticResource TextSecondaryBrush}"
                                            TextWrapping="Wrap" />
                                 <Button Content="Crear reporte de inventario"
-                                        Style="{StaticResource PrimaryButton}"
+                                        Style="{StaticResource SoftButton}"
                                         HorizontalAlignment="Left"
                                         Padding="18,10"
                                         Click="CreateInventoryReport_Click" />
