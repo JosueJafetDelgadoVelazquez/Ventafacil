@@ -86,6 +86,7 @@ public class AppDbContext : DbContext
             e.Property(item => item.SizeName).HasMaxLength(50);
             e.Property(item => item.UnitPrice)
                 .HasConversion(value => (long)Math.Round(value * 100m), value => value / 100m);
+            e.Property(item => item.UnitCost).HasConversion(CentsConverter);
             e.Ignore(item => item.LineTotal);
         });
     }

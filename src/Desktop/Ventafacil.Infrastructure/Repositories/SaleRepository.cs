@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Ventafacil.Domain.Abstractions;
 using Ventafacil.Domain.Entities;
@@ -9,6 +10,8 @@ namespace Ventafacil.Infrastructure.Repositories;
 public class SaleRepository : ISaleRepository
 {
     private readonly IDbContextFactory<AppDbContext> _factory;
+
+    private static readonly CultureInfo ReportCulture = CultureInfo.GetCultureInfo("es-MX");
 
     public SaleRepository(IDbContextFactory<AppDbContext> factory) => _factory = factory;
 
@@ -45,10 +48,13 @@ public class SaleRepository : ISaleRepository
                 (item, sale) => new
                 {
                     item.SaleId,
+                    sale.SoldAt,
                     item.ProductId,
+                    item.ProductSizeId,
                     item.ProductName,
                     item.SizeName,
                     item.UnitPrice,
+                    item.UnitCost,
                     item.Quantity
                 })
             .ToListAsync(ct);
@@ -58,58 +64,99 @@ public class SaleRepository : ISaleRepository
         var products = await db.Products
             .AsNoTracking()
             .IgnoreQueryFilters()
+            .Include(product => product.Sizes)
             .Where(product => productIds.Contains(product.Id))
-            .Select(product => new { product.Id, product.Name, product.Category })
             .ToDictionaryAsync(product => product.Id, ct);
 
         const string noCategory = "Sin categoría";
+        var itemsWithEstimatedCost = 0;
         var enriched = lines.Select(line =>
         {
             products.TryGetValue(line.ProductId, out var product);
             var category = string.IsNullOrWhiteSpace(product?.Category) ? noCategory : product!.Category!.Trim();
             var name = product?.Name ?? StripSize(line.ProductName, line.SizeName);
-            return new
+
+            // Las ventas anteriores a que se guardara el costo usan el costo actual del producto.
+            var unitCost = line.UnitCost;
+            if (unitCost is null)
             {
+                var size = product?.Sizes.FirstOrDefault(candidate => candidate.Id == line.ProductSizeId);
+                unitCost = product?.GetCost(size) ?? 0m;
+                itemsWithEstimatedCost += line.Quantity;
+            }
+
+            return new ReportLine(
                 line.SaleId,
+                line.SoldAt,
                 line.ProductId,
-                Name = name,
-                Category = category,
+                name,
+                category,
                 line.Quantity,
-                Total = line.UnitPrice * line.Quantity
-            };
+                line.UnitPrice * line.Quantity,
+                unitCost.Value * line.Quantity);
         }).ToList();
 
         var grandTotal = enriched.Sum(line => line.Total);
 
-        IEnumerable<SalesReportRow> rows = grouping == SalesReportGrouping.Category
-            ? enriched
+        IEnumerable<SalesReportRow> rows = grouping switch
+        {
+            SalesReportGrouping.Category => enriched
                 .GroupBy(line => line.Category, StringComparer.CurrentCultureIgnoreCase)
-                .Select(group => new SalesReportRow(
-                    group.First().Category,
+                .Select(group => Row(group.First().Category, null, group.ToList()))
+                .OrderByDescending(row => row.Total)
+                .ThenBy(row => row.Name),
+            SalesReportGrouping.Day => enriched
+                .GroupBy(line => line.SoldAt.Date)
+                .OrderBy(group => group.Key)
+                .Select(group => Row(
+                    group.Key.ToString("ddd dd/MM/yyyy", ReportCulture),
                     null,
-                    group.Sum(line => line.Quantity),
-                    group.Sum(line => line.Total),
-                    group.Select(line => line.SaleId).Distinct().Count(),
-                    Share(group.Sum(line => line.Total), grandTotal)))
-            : enriched
+                    group.ToList())),
+            SalesReportGrouping.Hour => enriched
+                .GroupBy(line => line.SoldAt.Hour)
+                .OrderBy(group => group.Key)
+                .Select(group => Row($"{group.Key:00}:00 - {group.Key:00}:59", null, group.ToList())),
+            _ => enriched
                 .GroupBy(line => line.ProductId)
-                .Select(group => new SalesReportRow(
-                    group.First().Name,
-                    group.First().Category,
-                    group.Sum(line => line.Quantity),
-                    group.Sum(line => line.Total),
-                    group.Select(line => line.SaleId).Distinct().Count(),
-                    Share(group.Sum(line => line.Total), grandTotal)));
+                .Select(group => Row(group.First().Name, group.First().Category, group.ToList()))
+                .OrderByDescending(row => row.Total)
+                .ThenBy(row => row.Name)
+        };
 
         return new SalesReport(
             start,
             end,
             grouping,
-            rows.OrderByDescending(row => row.Total).ThenBy(row => row.Name).ToList(),
+            rows.ToList(),
             enriched.Select(line => line.SaleId).Distinct().Count(),
             enriched.Sum(line => line.Quantity),
-            grandTotal);
+            grandTotal,
+            enriched.Sum(line => line.Cost),
+            itemsWithEstimatedCost);
+
+        SalesReportRow Row(string name, string? category, IReadOnlyCollection<ReportLine> group)
+        {
+            var total = group.Sum(line => line.Total);
+            return new SalesReportRow(
+                name,
+                category,
+                group.Sum(line => line.Quantity),
+                total,
+                group.Select(line => line.SaleId).Distinct().Count(),
+                Share(total, grandTotal),
+                group.Sum(line => line.Cost));
+        }
     }
+
+    private sealed record ReportLine(
+        Guid SaleId,
+        DateTime SoldAt,
+        Guid ProductId,
+        string Name,
+        string Category,
+        int Quantity,
+        decimal Total,
+        decimal Cost);
 
     private static decimal Share(decimal value, decimal total) =>
         total == 0 ? 0 : value / total;
@@ -164,6 +211,7 @@ public class SaleRepository : ISaleRepository
 
                 size.Stock -= item.Quantity;
                 product.Stock = product.Sizes.Sum(candidate => candidate.Stock);
+                item.UnitCost = product.GetCost(size);
             }
             else
             {
@@ -172,6 +220,7 @@ public class SaleRepository : ISaleRepository
                         $"Existencia insuficiente para {product.Name}. Disponible: {product.Stock}; solicitado: {item.Quantity}.");
 
                 product.Stock -= item.Quantity;
+                item.UnitCost = product.Cost;
             }
 
             product.UpdatedAt = DateTime.UtcNow;

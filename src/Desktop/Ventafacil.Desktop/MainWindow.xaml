@@ -132,14 +132,6 @@
                                 <TextBlock Text="Historial de ventas" Margin="12,0,0,0" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="ReportsButton"
-                                Style="{StaticResource NavButton}"
-                                Click="Reports_Click">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE9D2;" FontFamily="Segoe MDL2 Assets" FontSize="16" VerticalAlignment="Center" />
-                                <TextBlock Text="Reportes" Margin="12,0,0,0" VerticalAlignment="Center" />
-                            </StackPanel>
-                        </Button>
                         <Button x:Name="InventoryButton"
                                 Style="{StaticResource NavButton}"
                                 Click="Inventory_Click">
@@ -604,9 +596,16 @@
                 </Grid.RowDefinitions>
 
                 <StackPanel Margin="0,0,0,22">
+                    <Button Content="← Volver a reportes"
+                            Style="{StaticResource GhostButton}"
+                            HorizontalAlignment="Left"
+                            Margin="-10,0,0,10"
+                            Padding="10,6"
+                            Click="BackToReportsSettings_Click" />
                     <TextBlock Text="Reporte de ventas" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="Elige un rango de fechas y consulta los totales por producto o por categoría"
-                               Style="{StaticResource PageSubtitle}" />
+                    <TextBlock Text="Elige un rango de fechas y consulta ventas y ganancias por producto, categoría, día u hora"
+                               Style="{StaticResource PageSubtitle}"
+                               TextWrapping="Wrap" />
                 </StackPanel>
 
                 <!-- Filters -->
@@ -633,20 +632,32 @@
                             </StackPanel>
                             <StackPanel Margin="0,0,24,12">
                                 <TextBlock Text="Agrupar por" Style="{StaticResource FieldLabel}" Margin="0,0,0,6" />
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel>
                                     <ToggleButton x:Name="ReportByProductToggle"
                                                   Content="Producto"
                                                   MinHeight="40"
-                                                  MinWidth="110"
+                                                  MinWidth="90"
+                                                  Margin="0,0,8,0"
                                                   IsChecked="True"
                                                   Click="ReportGrouping_Click" />
                                     <ToggleButton x:Name="ReportByCategoryToggle"
                                                   Content="Categoría"
                                                   MinHeight="40"
-                                                  MinWidth="110"
-                                                  Margin="8,0,0,0"
+                                                  MinWidth="90"
+                                                  Margin="0,0,8,0"
                                                   Click="ReportGrouping_Click" />
-                                </StackPanel>
+                                    <ToggleButton x:Name="ReportByDayToggle"
+                                                  Content="Día"
+                                                  MinHeight="40"
+                                                  MinWidth="90"
+                                                  Margin="0,0,8,0"
+                                                  Click="ReportGrouping_Click" />
+                                    <ToggleButton x:Name="ReportByHourToggle"
+                                                  Content="Hora"
+                                                  MinHeight="40"
+                                                  MinWidth="90"
+                                                  Click="ReportGrouping_Click" />
+                                </WrapPanel>
                             </StackPanel>
                             <StackPanel Margin="0,0,0,12" VerticalAlignment="Bottom" Orientation="Horizontal">
                                 <Button Content="Generar reporte"
@@ -684,41 +695,74 @@
                 </Border>
 
                 <!-- Summary -->
-                <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,16">
-                    <Border Style="{StaticResource Card}" Margin="0,0,8,0" Padding="18,14">
+                <StackPanel Grid.Row="2" Margin="0,0,0,16">
+                <UniformGrid Columns="4" Margin="0,0,-12,-12">
+                    <Border Style="{StaticResource Card}" Margin="0,0,12,12" Padding="18,14">
                         <StackPanel>
                             <TextBlock Text="Total vendido" Foreground="{StaticResource TextSecondaryBrush}" />
                             <TextBlock x:Name="ReportTotalText"
                                        Text="$0.00"
                                        Margin="0,4,0,0"
-                                       FontSize="24"
+                                       FontSize="22"
                                        FontWeight="Bold"
+                                       TextTrimming="CharacterEllipsis"
                                        Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock x:Name="ReportAverageTicketText"
+                                       Margin="0,2,0,0"
+                                       FontSize="12"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Card}" Margin="4,0" Padding="18,14">
+                    <Border Style="{StaticResource Card}" Margin="0,0,12,12" Padding="18,14">
+                        <StackPanel>
+                            <TextBlock Text="Ganancia" Foreground="{StaticResource TextSecondaryBrush}" />
+                            <TextBlock x:Name="ReportProfitText"
+                                       Text="$0.00"
+                                       Margin="0,4,0,0"
+                                       FontSize="22"
+                                       FontWeight="Bold"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{StaticResource TextPrimaryBrush}" />
+                            <TextBlock x:Name="ReportMarginText"
+                                       Margin="0,2,0,0"
+                                       FontSize="12"
+                                       Foreground="{StaticResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,0,12,12" Padding="18,14">
                         <StackPanel>
                             <TextBlock Text="Ventas" Foreground="{StaticResource TextSecondaryBrush}" />
                             <TextBlock x:Name="ReportSalesCountText"
                                        Text="0"
                                        Margin="0,4,0,0"
-                                       FontSize="24"
+                                       FontSize="22"
                                        FontWeight="Bold"
+                                       TextTrimming="CharacterEllipsis"
                                        Foreground="{StaticResource TextPrimaryBrush}" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource Card}" Margin="8,0,0,0" Padding="18,14">
+                    <Border Style="{StaticResource Card}" Margin="0,0,12,12" Padding="18,14">
                         <StackPanel>
                             <TextBlock Text="Artículos vendidos" Foreground="{StaticResource TextSecondaryBrush}" />
                             <TextBlock x:Name="ReportQuantityText"
                                        Text="0"
                                        Margin="0,4,0,0"
-                                       FontSize="24"
+                                       FontSize="22"
                                        FontWeight="Bold"
+                                       TextTrimming="CharacterEllipsis"
                                        Foreground="{StaticResource TextPrimaryBrush}" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
+                <TextBlock x:Name="ReportEstimatedCostText"
+                           Margin="0,10,0,0"
+                           FontSize="12"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           TextWrapping="Wrap"
+                           Visibility="Collapsed" />
+                </StackPanel>
 
                 <!-- Rows -->
                 <Border Grid.Row="3" Style="{StaticResource Card}" MinHeight="260">
@@ -736,16 +780,18 @@
                               TextElement.Foreground="{StaticResource TextSecondaryBrush}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="90" />
-                                <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="70" />
                                 <ColumnDefinition Width="80" />
-                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="70" />
+                                <ColumnDefinition Width="115" />
+                                <ColumnDefinition Width="115" />
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="ReportNameHeader" Text="PRODUCTO" />
                             <TextBlock Grid.Column="1" Text="VENTAS" TextAlignment="Right" />
                             <TextBlock Grid.Column="2" Text="CANTIDAD" TextAlignment="Right" />
                             <TextBlock Grid.Column="3" Text="%" TextAlignment="Right" />
                             <TextBlock Grid.Column="4" Text="TOTAL" TextAlignment="Right" />
+                            <TextBlock Grid.Column="5" Text="GANANCIA" TextAlignment="Right" />
                         </Grid>
                         <Grid Grid.Row="2">
                             <ListView x:Name="ReportRowsList"
@@ -761,10 +807,11 @@
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="90" />
-                                                    <ColumnDefinition Width="90" />
+                                                    <ColumnDefinition Width="70" />
                                                     <ColumnDefinition Width="80" />
-                                                    <ColumnDefinition Width="130" />
+                                                    <ColumnDefinition Width="70" />
+                                                    <ColumnDefinition Width="115" />
+                                                    <ColumnDefinition Width="115" />
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding Name}"
@@ -809,6 +856,13 @@
                                                            FontSize="15"
                                                            FontWeight="Bold"
                                                            Foreground="{StaticResource TextPrimaryBrush}" />
+                                                <TextBlock Grid.Column="5"
+                                                           Text="{Binding Profit, StringFormat={}{0:C2}}"
+                                                           TextAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           FontSize="14"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{StaticResource TextSecondaryBrush}" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>
@@ -973,7 +1027,7 @@
 
                 <StackPanel Margin="0,0,0,22">
                     <TextBlock Text="Configuración" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="Administra el acceso y genera reportes del inventario" Style="{StaticResource PageSubtitle}" />
+                    <TextBlock Text="Administra el acceso y consulta los reportes del negocio" Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
 
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -1030,7 +1084,7 @@
                                                    FontSize="16"
                                                    FontWeight="SemiBold"
                                                    Foreground="{StaticResource TextPrimaryBrush}" />
-                                        <TextBlock Text="Reporte de ventas y reporte CSV del inventario"
+                                        <TextBlock Text="Ventas, ganancias e inventario"
                                                    Margin="0,4,0,0"
                                                    Foreground="{StaticResource TextSecondaryBrush}"
                                                    TextWrapping="Wrap" />
@@ -1094,18 +1148,18 @@
                                         Padding="10,6"
                                         Click="SettingsOptions_Click" />
                                 <TextBlock Text="Reportes" Style="{StaticResource SectionTitle}" FontSize="20" />
-                                <TextBlock Text="Reporte de ventas" Style="{StaticResource FieldLabel}" Margin="0,14,0,0" />
-                                <TextBlock Text="Consulta los totales vendidos por producto o por categoría en el rango de fechas que elijas."
+                                <TextBlock Text="Reporte de ventas y ganancias" Style="{StaticResource FieldLabel}" Margin="0,14,0,0" />
+                                <TextBlock Text="Consulta lo vendido y la ganancia por producto, categoría, día u hora en el rango de fechas que elijas, y expórtalo a CSV."
                                            Margin="0,4,0,12"
                                            Foreground="{StaticResource TextSecondaryBrush}"
                                            TextWrapping="Wrap" />
-                                <Button Content="Crear reporte de ventas"
+                                <Button Content="Abrir reporte de ventas"
                                         Style="{StaticResource PrimaryButton}"
                                         HorizontalAlignment="Left"
                                         Padding="18,10"
-                                        Click="Reports_Click" />
+                                        Click="OpenSalesReport_Click" />
                                 <TextBlock Text="Reporte de inventario" Style="{StaticResource FieldLabel}" Margin="0,24,0,0" />
-                                <TextBlock Text="Genera un archivo CSV con el inventario actual, incluyendo precios, categorías y existencias."
+                                <TextBlock Text="Genera un archivo CSV con el inventario actual: precios, categorías, existencias y el valor del inventario a costo y a precio de venta."
                                            Margin="0,4,0,12"
                                            Foreground="{StaticResource TextSecondaryBrush}"
                                            TextWrapping="Wrap" />
@@ -1114,6 +1168,16 @@
                                         HorizontalAlignment="Left"
                                         Padding="18,10"
                                         Click="CreateInventoryReport_Click" />
+                                <TextBlock Text="Productos con bajo inventario" Style="{StaticResource FieldLabel}" Margin="0,24,0,0" />
+                                <TextBlock Text="Genera un archivo CSV con los productos y tallas cuya existencia está en el mínimo o por debajo, con la cantidad sugerida para reponer."
+                                           Margin="0,4,0,12"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                                <Button Content="Crear reporte de bajo inventario"
+                                        Style="{StaticResource SoftButton}"
+                                        HorizontalAlignment="Left"
+                                        Padding="18,10"
+                                        Click="CreateLowStockReport_Click" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

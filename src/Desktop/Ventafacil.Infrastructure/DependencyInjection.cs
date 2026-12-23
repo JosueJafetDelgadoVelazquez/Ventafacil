@@ -76,6 +76,7 @@ public static class DependencyInjection
         await EnsureColumnAsync(db, "Products", "HasSizes", "INTEGER NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "SaleItems", "ProductSizeId", "TEXT NULL");
         await EnsureColumnAsync(db, "SaleItems", "SizeName", "TEXT NULL");
+        await EnsureColumnAsync(db, "SaleItems", "UnitCost", "INTEGER NULL");
     }
 
     private static async Task EnsureColumnAsync(AppDbContext db, string table, string column, string definition)

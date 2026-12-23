@@ -79,7 +79,7 @@ public partial class MainWindow : Window
     private void SetActiveNavButton(System.Windows.Controls.Button activeButton)
     {
         var activeBrush = (System.Windows.Media.Brush)FindResource("SidebarActiveBrush");
-        foreach (var button in new[] { PointOfSaleButton, SalesHistoryButton, ReportsButton, InventoryButton, SettingsButton })
+        foreach (var button in new[] { PointOfSaleButton, SalesHistoryButton, InventoryButton, SettingsButton })
         {
             button.Background = button == activeButton
                 ? activeBrush
@@ -160,7 +160,7 @@ public partial class MainWindow : Window
             var products = await _productsRepository.GetAllAsync();
             var rows = new List<string>
             {
-                "Nombre,Código de barras,Categoría,Precio,Costo,Existencia,Mínimo de inventario,Activo,Tallas"
+                "Nombre,Código de barras,Categoría,Precio,Costo,Existencia,Mínimo de inventario,Activo,Tallas,Valor a costo,Valor a precio de venta"
             };
 
             rows.AddRange(products.Select(product => string.Join(",",
@@ -175,7 +175,22 @@ public partial class MainWindow : Window
                 CsvField(product.HasSizes
                     ? string.Join(" | ", product.Sizes.Select(size =>
                         $"{size.Name}: {size.Stock} ({product.GetPrice(size).ToString("F2", CultureInfo.InvariantCulture)})"))
-                    : null))));
+                    : null),
+                InventoryValue(product, product.GetCost).ToString("F2", CultureInfo.InvariantCulture),
+                InventoryValue(product, product.GetPrice).ToString("F2", CultureInfo.InvariantCulture))));
+
+            rows.Add(string.Join(",",
+                CsvField("Total"),
+                CsvField(null),
+                CsvField(null),
+                string.Empty,
+                string.Empty,
+                products.Sum(product => product.Stock).ToString(CultureInfo.InvariantCulture),
+                string.Empty,
+                CsvField(null),
+                CsvField(null),
+                products.Sum(product => InventoryValue(product, product.GetCost)).ToString("F2", CultureInfo.InvariantCulture),
+                products.Sum(product => InventoryValue(product, product.GetPrice)).ToString("F2", CultureInfo.InvariantCulture)));
 
             await File.WriteAllLinesAsync(dialog.FileName, rows, new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             MessageBox.Show(
